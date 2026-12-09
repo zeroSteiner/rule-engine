@@ -45,6 +45,7 @@ import rule_engine.types as types
 __all__ = (
         'ArithmeticExpressionTests',
         'AddExpressionTests',
+        'AddSymbolTypeErrorTests',
         'AddDatetimeExpressionTests',
         'SubtractExpressionTests',
         'SubtractDatetimeExpressionTests',
@@ -165,6 +166,16 @@ class AddExpressionTests(BinaryExpressionTestsBase):
             self.assertExpressionTests('add', ast.FloatExpression(context, 6.0), ast.TimedeltaExpression(context, datetime.timedelta()))
         with self.assertRaises(errors.EvaluationError):
             self.assertExpressionTests('add', ast.BooleanExpression(context, False), ast.TimedeltaExpression(context, datetime.timedelta()))
+
+class AddSymbolTypeErrorTests(unittest.TestCase):
+    def test_add_string_symbol_to_non_string_symbol(self):
+        # the type of a symbol is unknown until evaluation, so the right operand must be checked then too
+        for left, right in (('a', 1), ('a', None), (b'a', 1), (b'a', 'b'), ('a', b'b')):
+            expression = ast.AddExpression(
+                context, 'add', ast.SymbolExpression(context, 'left_value'), ast.SymbolExpression(context, 'right_value')
+            )
+            with self.assertRaises(errors.EvaluationError, msg=repr((left, right))):
+                expression.evaluate({'left_value': left, 'right_value': right})
 
 class AddDatetimeExpressionTests(BinaryExpressionTestsBase):
     ExpressionClass = ast.AddExpression

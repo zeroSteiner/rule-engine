@@ -41,7 +41,7 @@ if TYPE_CHECKING:
     from ..engine.context import Context
 
 def _assert_is_bytes(*values: Any) -> None:
-    if not all(map(isinstance, values, [bytes])):
+    if not all(isinstance(value, bytes) for value in values):
         raise errors.EvaluationError('data type mismatch (not a bytes value)')
 
 def _assert_is_integer_number(*values: Any) -> None:
@@ -57,7 +57,7 @@ def _assert_is_numeric(*values: Any) -> None:
         raise errors.EvaluationError('data type mismatch (not a numeric value)')
 
 def _assert_is_string(*values: Any) -> None:
-    if not all(map(isinstance, values, [str])):
+    if not all(isinstance(value, str) for value in values):
         raise errors.EvaluationError('data type mismatch (not a string value)')
 
 def _is_reduced(*values: Any) -> bool:

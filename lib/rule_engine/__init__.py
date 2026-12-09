@@ -30,7 +30,7 @@
 #  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 
-__version__ = '5.2.3'
+__version__ = '5.2.4'
 
 from .engine import resolve_attribute
 from .engine import resolve_item

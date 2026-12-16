@@ -31,6 +31,7 @@
 #
 
 import datetime
+import decimal
 import functools
 import operator
 from typing import Any, Callable
@@ -126,6 +127,20 @@ class SubtractExpression(BinaryExpressionBase):
             _assert_is_numeric(left_value, right_value)
         return operator.sub(left_value, right_value)
 
+def _floordiv(left: Any, right: Any) -> Any:
+    # decimal.Decimal rounds // towards zero, round towards negative infinity like int and float do
+    quotient = operator.floordiv(left, right)
+    if isinstance(quotient, decimal.Decimal) and quotient.is_finite() and (left < 0) != (right < 0) and operator.mod(left, right):
+        quotient -= 1
+    return quotient
+
+def _mod(left: Any, right: Any) -> Any:
+    # decimal.Decimal gives % the sign of the dividend, give it the sign of the divisor like int and float do
+    remainder = operator.mod(left, right)
+    if isinstance(remainder, decimal.Decimal) and remainder and (remainder < 0) != (right < 0):
+        remainder += right
+    return remainder
+
 class ArithmeticExpression(BinaryExpressionBase):
     """A class for representing arithmetic expressions from the grammar text such as multiplication and division."""
     compatible_types: tuple[_DataTypeDef, ...] = (DataType.FLOAT,)
@@ -148,9 +163,9 @@ class ArithmeticExpression(BinaryExpressionBase):
             raise errors.ArithmeticError('arithmetic error') from None
         return result
 
-    _op_fdiv = functools.partialmethod(__op_arithmetic, operator.floordiv)
+    _op_fdiv = functools.partialmethod(__op_arithmetic, _floordiv)
     _op_tdiv = functools.partialmethod(__op_arithmetic, operator.truediv)
-    _op_mod  = functools.partialmethod(__op_arithmetic, operator.mod)
+    _op_mod  = functools.partialmethod(__op_arithmetic, _mod)
     _op_mul  = functools.partialmethod(__op_arithmetic, operator.mul)
     _op_pow  = functools.partialmethod(__op_arithmetic, operator.pow)
 

@@ -130,6 +130,8 @@ class SubtractExpression(BinaryExpressionBase):
 def _floordiv(left: Any, right: Any) -> Any:
     # decimal.Decimal rounds // towards zero, round towards negative infinity like int and float do
     quotient = operator.floordiv(left, right)
+    # is_finite() must be checked before the modulo because decimal.Decimal raises InvalidOperation for an infinite
+    # dividend, e.g. inf % 2, while inf // 2 is inf (this also rules out using divmod here)
     if isinstance(quotient, decimal.Decimal) and quotient.is_finite() and (left < 0) != (right < 0) and operator.mod(left, right):
         quotient -= 1
     return quotient
@@ -137,8 +139,12 @@ def _floordiv(left: Any, right: Any) -> Any:
 def _mod(left: Any, right: Any) -> Any:
     # decimal.Decimal gives % the sign of the dividend, give it the sign of the divisor like int and float do
     remainder = operator.mod(left, right)
-    if isinstance(remainder, decimal.Decimal) and remainder and (remainder < 0) != (right < 0):
-        remainder += right
+    if isinstance(remainder, decimal.Decimal):
+        if not remainder:
+            # a zero remainder takes the sign of the divisor too, e.g. -6 % 3 is 0 and 6 % -3 is -0 like float
+            return remainder.copy_sign(right)
+        if (remainder < 0) != (right < 0):
+            remainder += right
     return remainder
 
 class ArithmeticExpression(BinaryExpressionBase):

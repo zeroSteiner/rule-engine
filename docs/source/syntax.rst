@@ -39,21 +39,21 @@ The following table outlines all operators that can be used in Rule Engine expre
 +--------------+------------------------------+-----------------------------------------------------------------+
 | ``/``        | True division                | :py:attr:`~.DataType.FLOAT`                                     |
 +--------------+------------------------------+-----------------------------------------------------------------+
-| ``//``       | Floor division               | :py:attr:`~.DataType.FLOAT`                                     |
+| ``//``       | Floor division :sup:`2`      | :py:attr:`~.DataType.FLOAT`                                     |
 +--------------+------------------------------+-----------------------------------------------------------------+
-| ``%``        | Modulo                       | :py:attr:`~.DataType.FLOAT`                                     |
+| ``%``        | Modulo :sup:`2`              | :py:attr:`~.DataType.FLOAT`                                     |
 +--------------+------------------------------+-----------------------------------------------------------------+
 | **Bitwise-Arithmetic Operators**                                                                              |
 +--------------+------------------------------+-----------------------------------------------------------------+
-| ``&``        | Bitwise-and :sup:`2`         | :py:attr:`~.DataType.FLOAT`, :py:attr:`~.DataType.SET`          |
+| ``&``        | Bitwise-and :sup:`3`         | :py:attr:`~.DataType.FLOAT`, :py:attr:`~.DataType.SET`          |
 +--------------+------------------------------+-----------------------------------------------------------------+
-| ``|``        | Bitwise-or :sup:`2`          | :py:attr:`~.DataType.FLOAT`, :py:attr:`~.DataType.SET`          |
+| ``|``        | Bitwise-or :sup:`3`          | :py:attr:`~.DataType.FLOAT`, :py:attr:`~.DataType.SET`          |
 +--------------+------------------------------+-----------------------------------------------------------------+
-| ``^``        | Bitwise-xor :sup:`2`         | :py:attr:`~.DataType.FLOAT`, :py:attr:`~.DataType.SET`          |
+| ``^``        | Bitwise-xor :sup:`3`         | :py:attr:`~.DataType.FLOAT`, :py:attr:`~.DataType.SET`          |
 +--------------+------------------------------+-----------------------------------------------------------------+
-| ``>>``       | Bitwise right shift :sup:`2` | :py:attr:`~.DataType.FLOAT`                                     |
+| ``>>``       | Bitwise right shift :sup:`3` | :py:attr:`~.DataType.FLOAT`                                     |
 +--------------+------------------------------+-----------------------------------------------------------------+
-| ``<<``       | Bitwise left shift :sup:`2`  | :py:attr:`~.DataType.FLOAT`                                     |
+| ``<<``       | Bitwise left shift :sup:`3`  | :py:attr:`~.DataType.FLOAT`                                     |
 +--------------+------------------------------+-----------------------------------------------------------------+
 | **Comparison Operators**                                                                                      |
 +--------------+------------------------------+-----------------------------------------------------------------+
@@ -67,37 +67,37 @@ The following table outlines all operators that can be used in Rule Engine expre
 |              |                              | :py:attr:`~.DataType.DATETIME`, :py:attr:`~.DataType.TIMEDELTA`,|
 |              |                              | :py:attr:`~.DataType.FLOAT`, :py:attr:`~.DataType.NULL`,        |
 |              |                              | :py:attr:`~.DataType.STRING`                                    |
-|              |                              | :sup:`3`                                                        |
+|              |                              | :sup:`4`                                                        |
 +--------------+------------------------------+-----------------------------------------------------------------+
 | ``>=``       | Greater than or equal to     | :py:attr:`~.DataType.ARRAY`, :py:attr:`~.DataType.BOOLEAN`,     |
 |              |                              | :py:attr:`~.DataType.DATETIME`, :py:attr:`~.DataType.TIMEDELTA`,|
 |              |                              | :py:attr:`~.DataType.FLOAT`, :py:attr:`~.DataType.NULL`,        |
 |              |                              | :py:attr:`~.DataType.STRING`                                    |
-|              |                              | :sup:`3`                                                        |
+|              |                              | :sup:`4`                                                        |
 +--------------+------------------------------+-----------------------------------------------------------------+
 | ``<``        | Less than                    | :py:attr:`~.DataType.ARRAY`, :py:attr:`~.DataType.BOOLEAN`,     |
 |              |                              | :py:attr:`~.DataType.DATETIME`, :py:attr:`~.DataType.TIMEDELTA`,|
 |              |                              | :py:attr:`~.DataType.FLOAT`, :py:attr:`~.DataType.NULL`,        |
 |              |                              | :py:attr:`~.DataType.STRING`                                    |
-|              |                              | :sup:`3`                                                        |
+|              |                              | :sup:`4`                                                        |
 +--------------+------------------------------+-----------------------------------------------------------------+
 | ``<=``       | Less than or equal to        | :py:attr:`~.DataType.ARRAY`, :py:attr:`~.DataType.BOOLEAN`,     |
 |              |                              | :py:attr:`~.DataType.DATETIME`, :py:attr:`~.DataType.TIMEDELTA`,|
 |              |                              | :py:attr:`~.DataType.FLOAT`, :py:attr:`~.DataType.NULL`,        |
 |              |                              | :py:attr:`~.DataType.STRING`                                    |
-|              |                              | :sup:`3`                                                        |
+|              |                              | :sup:`4`                                                        |
 +--------------+------------------------------+-----------------------------------------------------------------+
 | **Fuzzy-Comparison Operators**                                                                                |
 +--------------+------------------------------+-----------------------------------------------------------------+
-| ``=~``       | Regex match :sup:`4`         | :py:attr:`~.DataType.NULL`, :py:attr:`~.DataType.STRING`        |
+| ``=~``       | Regex match :sup:`5`         | :py:attr:`~.DataType.NULL`, :py:attr:`~.DataType.STRING`        |
 +--------------+------------------------------+-----------------------------------------------------------------+
-| ``=~~``      | Regex search :sup:`4`        | :py:attr:`~.DataType.NULL`, :py:attr:`~.DataType.STRING`        |
+| ``=~~``      | Regex search :sup:`5`        | :py:attr:`~.DataType.NULL`, :py:attr:`~.DataType.STRING`        |
 +--------------+------------------------------+-----------------------------------------------------------------+
-| ``!~``       | Regex match fails :sup:`4`   | :py:attr:`~.DataType.NULL`, :py:attr:`~.DataType.STRING`        |
+| ``!~``       | Regex match fails :sup:`5`   | :py:attr:`~.DataType.NULL`, :py:attr:`~.DataType.STRING`        |
 +--------------+------------------------------+-----------------------------------------------------------------+
-| ``!~~``      | Regex search fails :sup:`4`  | :py:attr:`~.DataType.NULL`, :py:attr:`~.DataType.STRING`        |
+| ``!~~``      | Regex search fails :sup:`5`  | :py:attr:`~.DataType.NULL`, :py:attr:`~.DataType.STRING`        |
 +--------------+------------------------------+-----------------------------------------------------------------+
-| **Nullable Operators** :sup:`5`                                                                               |
+| **Nullable Operators** :sup:`6`                                                                               |
 +--------------+------------------------------+-----------------------------------------------------------------+
 | ``??``       | Null-coalesce                | *ANY*                                                           |
 +--------------+------------------------------+-----------------------------------------------------------------+
@@ -143,22 +143,26 @@ The following table outlines all operators that can be used in Rule Engine expre
 not be added to other :py:attr:`~.DataType.DATETIME` values. The remaining types (:py:attr:`~.DataType.BYTES`,
 :py:attr:`~.DataType.STRING`, and :py:attr:`~.DataType.FLOAT`) must be added to values of the same type.
 
-:sup:`2` Bitwise operations support floating point values, but if the value is not a natural number, an
+:sup:`2` Floor division and modulo follow the same rules as Python's :py:class:`int` and :py:class:`float` types.
+Floor division rounds towards negative infinity and the result of the modulo operation takes the sign of the right
+operand (the divisor), so ``-7 // 2`` is ``-4`` and ``-7 % 2`` is ``1``. This keeps ``a == (a // b) * b + a % b``.
+
+:sup:`3` Bitwise operations support floating point values, but if the value is not a natural number, an
 :py:class:`~rule_engine.errors.EvaluationError` will be raised. The result of a left shift can not have more digits than
 allowed by the *int_max_digits* parameter of :py:class:`~rule_engine.engine.Context`, which defaults to the
 interpreter's limit from :py:func:`sys.get_int_max_str_digits`, otherwise an
 :py:class:`~rule_engine.errors.ArithmeticError` will be raised. With the default limit of 4,300 digits, ``1 << 14284``
 is the largest power of two that can be produced.
 
-:sup:`3` The arithmetic comparison operators support multiple data types however the data type of the left value must be
+:sup:`4` The arithmetic comparison operators support multiple data types however the data type of the left value must be
 the same as the data type of the right. For example, a :py:attr:`~.DataType.STRING` can be compared to another
 :py:attr:`~.DataType.STRING` but not a :py:attr:`~.DataType.FLOAT`. The technique is the same lexicographical ordering
 based sequence comparison `technique used by Python`_.
 
-:sup:`4` When using regular expression operations, the expression on the left is the string to compare and the
+:sup:`5` When using regular expression operations, the expression on the left is the string to compare and the
 expression on the right is the regular expression to use for either the match or search operation.
 
-:sup:`5` The null-coalesce operator ``??`` discharges :py:attr:`~.DataType.NULLABLE` wrappers from an expression's
+:sup:`6` The null-coalesce operator ``??`` discharges :py:attr:`~.DataType.NULLABLE` wrappers from an expression's
 static type so the result can flow into slots that expect a non-nullable type. ``a ?? b`` evaluates to ``a`` unless
 ``a`` is null, in which case it evaluates to ``b``; the result type is the peeled type of ``a``, re-wrapped only
 when ``b`` is itself nullable. ``??`` is right-associative and sits between equality and the boolean operators in the

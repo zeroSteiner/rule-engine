@@ -111,6 +111,29 @@ class ArithmeticExpressionTests(BinaryExpressionTestsBase):
             self.assertExpressionTests('fdiv', left_value, right_value, equals_value=fdiv)
             self.assertExpressionTests('mod', left_value, right_value, equals_value=mod)
 
+    def test_ast_expression_left_operator_right_arithmetic_infinite_operands(self):
+        inf = float('inf')
+        # floor division must not take the modulo of an infinite dividend, inf % 2 raises but inf // 2 is inf
+        self.assertExpressionTests('fdiv', ast.FloatExpression(context, inf), ast.FloatExpression(context, 2.0), equals_value=inf)
+        self.assertExpressionTests('fdiv', ast.FloatExpression(context, -inf), ast.FloatExpression(context, 2.0), equals_value=-inf)
+        for left, right, fdiv, mod in ((5.0, -inf, -1.0, -inf), (-5.0, inf, -1.0, inf), (5.0, inf, 0.0, 5.0), (-5.0, -inf, 0.0, -5.0)):
+            left_value = ast.FloatExpression(context, left)
+            right_value = ast.FloatExpression(context, right)
+            self.assertExpressionTests('fdiv', left_value, right_value, equals_value=fdiv)
+            self.assertExpressionTests('mod', left_value, right_value, equals_value=mod)
+
+    def test_ast_expression_left_operator_right_arithmetic_negative_operands_rule(self):
+        # check the operators through a rule too, constant operands are reduced when the rule is parsed
+        for text, value in (('-7 // 2', -4), ('-7 % 2', 1), ('7 // -2', -4), ('7 % -2', -1), ('-10 // 3 * 3 + -10 % 3', -10)):
+            self.assertEqual(engine.Rule(text).evaluate({}), value, msg=text)
+
+    def test_ast_expression_left_operator_right_arithmetic_zero_remainder_sign(self):
+        # a zero remainder takes the sign of the divisor like float, e.g. -6 % 3 is 0 and 6 % -3 is -0
+        for left, right in ((-6, 3), (6, 3), (6, -3), (-6, -3)):
+            result = engine.Rule('left % right').evaluate({'left': left, 'right': right})
+            self.assertEqual(result, 0)
+            self.assertEqual(result.is_signed(), right < 0, msg="{0} % {1}".format(left, right))
+
     def test_ast_expression_left_operator_right_arithmetic_errors(self):
         for operation in ('fdiv', 'tdiv'):
             with self.assertRaises(errors.ArithmeticError):

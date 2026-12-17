@@ -103,6 +103,14 @@ class ArithmeticExpressionTests(BinaryExpressionTestsBase):
         self.assertExpressionTests('mul', equals_value=8.0)
         self.assertExpressionTests('pow', equals_value=16.0)
 
+    def test_ast_expression_left_operator_right_arithmetic_negative_operands(self):
+        # floor division rounds towards negative infinity and modulo takes the sign of the divisor
+        for left, right, fdiv, mod in ((-7.0, 2.0, -4.0, 1.0), (7.0, -2.0, -4.0, -1.0), (-7.0, -2.0, 3.0, -1.0), (-7.5, 2.0, -4.0, 0.5), (-6.0, 3.0, -2.0, 0.0)):
+            left_value = ast.FloatExpression(context, left)
+            right_value = ast.FloatExpression(context, right)
+            self.assertExpressionTests('fdiv', left_value, right_value, equals_value=fdiv)
+            self.assertExpressionTests('mod', left_value, right_value, equals_value=mod)
+
     def test_ast_expression_left_operator_right_arithmetic_errors(self):
         for operation in ('fdiv', 'tdiv'):
             with self.assertRaises(errors.ArithmeticError):

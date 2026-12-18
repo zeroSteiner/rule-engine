@@ -52,6 +52,7 @@
 <li class="toctree-l1"><a class="reference internal" href="debug_repl.html">Debug REPL</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Change Log</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#version-5-x-x">Version 5.x.x</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#version-5-3-0">Version 5.3.0</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#version-5-2-0">Version 5.2.0</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#version-5-1-0">Version 5.1.0</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#version-5-0-0">Version 5.0.0</a></li>
@@ -123,6 +124,15 @@
 this list is curated by the development team for note worthy changes.</p>
 <section id="version-5-x-x">
 <h2>Version 5.x.x<a class="headerlink" href="#version-5-x-x" title="Link to this heading"></a></h2>
+<section id="version-5-3-0">
+<h3>Version 5.3.0<a class="headerlink" href="#version-5-3-0" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p>The <code class="docutils literal notranslate"><span class="pre">//</span></code> operator now rounds towards negative infinity and the result of <code class="docutils literal notranslate"><span class="pre">%</span></code> now takes the sign of the divisor, as
+with Python’s <code class="docutils literal notranslate"><span class="pre">int</span></code> and <code class="docutils literal notranslate"><span class="pre">float</span></code> types, so <code class="docutils literal notranslate"><span class="pre">-7</span> <span class="pre">//</span> <span class="pre">2</span></code> is <code class="docutils literal notranslate"><span class="pre">-4</span></code> and <code class="docutils literal notranslate"><span class="pre">-7</span> <span class="pre">%</span> <span class="pre">2</span></code> is <code class="docutils literal notranslate"><span class="pre">1</span></code>. Previously, operands with
+different signs followed the rules of <a class="reference external" href="https://docs.python.org/3.14/library/decimal.html#decimal.Decimal" title="(in Python v3.14)"><code class="xref py py-class docutils literal notranslate"><span class="pre">decimal.Decimal</span></code></a>, which rounds towards zero, contrary to the
+documented floor division semantics. This change was first released in version 5.2.4.</p></li>
+</ul>
+</section>
 <section id="version-5-2-0">
 <h3>Version 5.2.0<a class="headerlink" href="#version-5-2-0" title="Link to this heading"></a></h3>
 <p>Released <a class="extlink-release reference external" href="https://github.com/zeroSteiner/rule-engine/releases/tag/v5.2.0">v5.2.0</a> on October 28th, 2026</p>

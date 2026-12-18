@@ -13,7 +13,7 @@ Version 5.3.0
 * The ``//`` operator now rounds towards negative infinity and the result of ``%`` now takes the sign of the divisor, as
   with Python's ``int`` and ``float`` types, so ``-7 // 2`` is ``-4`` and ``-7 % 2`` is ``1``. Previously, operands with
   different signs followed the rules of :py:class:`decimal.Decimal`, which rounds towards zero, contrary to the
-  documented floor division semantics.
+  documented floor division semantics. This change was first released in version 5.2.4.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

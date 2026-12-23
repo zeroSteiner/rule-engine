@@ -14,6 +14,9 @@ Version 5.3.0
   with Python's ``int`` and ``float`` types, so ``-7 // 2`` is ``-4`` and ``-7 % 2`` is ``1``. Previously, operands with
   different signs followed the rules of :py:class:`decimal.Decimal`, which rounds towards zero, contrary to the
   documented floor division semantics. This change was first released in version 5.2.4.
+* The ``to_int`` and ``to_flt`` attributes of ``STRING`` values now accept negative numbers, e.g. ``"-10".to_int`` is
+  ``-10``. Previously, ``to_flt`` returned ``nan`` and ``to_int`` raised an
+  :py:exc:`~rule_engine.errors.EvaluationError`.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

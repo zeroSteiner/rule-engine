@@ -471,6 +471,26 @@ class GetAttributeExpressionTests(unittest.TestCase):
         expression = ast.GetAttributeExpression(context, ast.StringExpression(context, 'inf'), 'to_flt')
         self.assertEqual(expression.evaluate(None), float('inf'))
 
+    def test_ast_expression_string_attributes_negative(self):
+        combos = (
+                ('-10', '-10'),
+                ('-007', '-7'),
+                ('-0xa', '-10'),
+                (' -10 ', '-10'),
+                ('-1e1', '-10'),
+        )
+        for str_value, result in combos:
+            for attribute_name in ('to_flt', 'to_int'):
+                with self.subTest(value=str_value, attribute=attribute_name):
+                    expression = ast.GetAttributeExpression(context, ast.StringExpression(context, str_value), attribute_name)
+                    self.assertEqual(expression.evaluate(None), decimal.Decimal(result))
+        expression = ast.GetAttributeExpression(context, ast.StringExpression(context, '-01.5'), 'to_flt')
+        self.assertEqual(str(expression.evaluate(None)), '-1.5')
+        for str_value in ('-', '--1', '- 1', '-Foobar'):
+            with self.subTest(value=str_value):
+                expression = ast.GetAttributeExpression(context, ast.StringExpression(context, str_value), 'to_flt')
+                self.assertTrue(math.isnan(expression.evaluate(None)))
+
     def test_ast_expression_string_attributes_leading_zeros(self):
         combos = (
                 ('02134', '2134'),

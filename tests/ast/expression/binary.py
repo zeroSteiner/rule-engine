@@ -487,6 +487,21 @@ class ComparisonExpressionTests(BinaryExpressionTestsBase):
         self.assertExpressionTests('ne', names1, names1, False)
         self.assertExpressionTests('ne', names1, names2, True)
 
+    def test_ast_expression_left_operator_right_comparison_compound_member_types(self):
+        # members of different types are not equal, the same as when they are compared directly
+        for left_value, right_value in (
+            ((True,), (1,)),
+            ((False,), (0,)),
+            ((1, True), (1, 1)),
+            (((True,),), ((1,),))
+        ):
+            left = ast.LiteralExpressionBase.from_value(context, left_value)
+            right = ast.LiteralExpressionBase.from_value(context, right_value)
+            self.assertExpressionTests('eq', left, right, False)
+            self.assertExpressionTests('ne', left, right, True)
+            self.assertExpressionTests('eq', left, left, True)
+            self.assertExpressionTests('ne', left, left, False)
+
     def test_ast_expression_left_operator_right_comparison_object(self):
         typed_context = engine.Context(type_resolver=engine.type_resolver_from_dict({'thing': types.DataType.OBJECT}))
         symbol = ast.SymbolExpression(typed_context, 'thing')

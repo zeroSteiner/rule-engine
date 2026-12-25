@@ -17,6 +17,9 @@ Version 5.3.0
 * The ``to_int`` and ``to_flt`` attributes of ``STRING`` values now accept negative numbers, e.g. ``"-10".to_int`` is
   ``-10``. Previously, ``to_flt`` returned ``nan`` and ``to_int`` raised an
   :py:exc:`~rule_engine.errors.EvaluationError`.
+* The ``==`` and ``!=`` operators now compare the members of ``ARRAY`` values by type as well as by value, so
+  ``[true] == [1]`` is ``false`` like ``true == 1``. Previously, a ``BOOLEAN`` member was equal to the ``FLOAT`` values
+  ``1`` and ``0``.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

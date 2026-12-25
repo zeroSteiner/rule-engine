@@ -952,6 +952,36 @@ class EngineDatetimeRuleTests(unittest.TestCase):
         rule = engine.Rule("d'2022-06-12' - t'P1D' == d'2022-06-11'")
         self.assertTrue(rule.evaluate({}))
 
+    def test_compound_members_default_timezone(self):
+        date = datetime.date(2022, 6, 11)
+        timestamp = datetime.datetime(2022, 6, 11)
+        for default_timezone in ('local', 'utc', dateutil.tz.tzoffset(None, 3600)):
+            context = engine.Context(default_timezone=default_timezone)
+            for value in (date, timestamp):
+                for container in ([value], (value,), {value}, {value: 1}):
+                    with self.subTest(default_timezone=default_timezone, container=container):
+                        thing = {'value': value, 'container': container}
+                        self.assertTrue(engine.Rule('value in container', context=context).matches(thing))
+                        self.assertTrue(engine.Rule('d"2022-06-11" in container', context=context).matches(thing))
+                        self.assertFalse(engine.Rule('d"2022-06-12" in container', context=context).matches(thing))
+                for rule, container in (
+                        ('container == [d"2022-06-11"]', [value]),
+                        ('container >= [d"2022-06-11"]', [value]),
+                        ('container == {d"2022-06-11"}', {value}),
+                        ('container == {"a": [d"2022-06-11"]}', {'a': [value]}),
+                        ('container[d"2022-06-11"] == 1', {value: 1}),
+                ):
+                    with self.subTest(default_timezone=default_timezone, rule=rule, container=container):
+                        self.assertTrue(engine.Rule(rule, context=context).matches({'container': container}))
+
+    def test_compound_members_keep_timezone(self):
+        value = datetime.datetime(2022, 6, 11, tzinfo=dateutil.tz.tzoffset(None, 3600))
+        context = engine.Context(default_timezone='utc')
+        for container in ([value], {value}, {value: 1}):
+            with self.subTest(container=container):
+                self.assertTrue(engine.Rule('d"2022-06-11T00:00:00+01:00" in container', context=context).matches({'container': container}))
+                self.assertFalse(engine.Rule('d"2022-06-11" in container', context=context).matches({'container': container}))
+
 class ContextSerializationTests(unittest.TestCase):
     def test_context_pickle_default(self):
         context = engine.Context()

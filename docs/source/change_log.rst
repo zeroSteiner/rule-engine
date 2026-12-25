@@ -17,6 +17,9 @@ Version 5.3.0
 * The ``to_int`` and ``to_flt`` attributes of ``STRING`` values now accept negative numbers, e.g. ``"-10".to_int`` is
   ``-10``. Previously, ``to_flt`` returned ``nan`` and ``to_int`` raised an
   :py:exc:`~rule_engine.errors.EvaluationError`.
+* The *default_timezone* of the :py:class:`~rule_engine.engine.Context` is now also applied to ``DATETIME`` members of
+  ``ARRAY``, ``SET`` and ``MAPPING`` values. Previously, a rule such as ``date in dates`` was false for dates without a
+  timezone, even when ``dates`` contained ``date``.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

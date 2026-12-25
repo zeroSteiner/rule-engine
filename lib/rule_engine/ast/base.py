@@ -30,6 +30,7 @@
 #  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 
+import collections
 import datetime
 from typing import TYPE_CHECKING, Any, Iterable
 
@@ -59,6 +60,23 @@ def _assert_is_numeric(*values: Any) -> None:
 def _assert_is_string(*values: Any) -> None:
     if not all(isinstance(value, str) for value in values):
         raise errors.EvaluationError('data type mismatch (not a string value)')
+
+def _apply_timezone(value: Any, timezone: datetime.tzinfo) -> Any:
+    """
+    Set *timezone* on each DATETIME value that does not have one. This includes the members of compound values because
+    they are compared without being loaded individually, e.g. by the ``in`` and ``==`` operators.
+    """
+    if not isinstance(value, (datetime.date, dict, set, tuple)):
+        return value
+    if isinstance(value, datetime.datetime):
+        return value.replace(tzinfo=timezone) if value.tzinfo is None else value
+    if isinstance(value, datetime.date):
+        # coerce_value doesn't convert the members of a SET, so they can still be dates
+        return datetime.datetime(value.year, value.month, value.day, tzinfo=timezone)
+    if isinstance(value, dict):
+        return collections.OrderedDict((_apply_timezone(k, timezone), _apply_timezone(v, timezone)) for k, v in value.items())
+    python_type = set if isinstance(value, set) else tuple
+    return python_type(_apply_timezone(member, timezone) for member in value)
 
 def _is_reduced(*values: Any) -> bool:
     """
@@ -248,9 +266,7 @@ class ExpressionBase(ASTNodeBase):
     def _new_value(self, *args: Any, **kwargs: Any) -> Any:
         # perform a context aware load of value
         value = coerce_value(*args, int_max_digits=self.context.int_max_digits, **kwargs)
-        if isinstance(value, datetime.datetime) and value.tzinfo is None:
-            value = value.replace(tzinfo=self.context.default_timezone)
-        return value
+        return _apply_timezone(value, self.context.default_timezone)
 
 class LiteralExpressionBase(ExpressionBase):
     """A base class for representing literal values from the grammar text."""

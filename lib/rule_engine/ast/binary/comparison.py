@@ -43,6 +43,17 @@ from ..base import _assert_not_nullable
 from ..literal import StringExpression
 from .base import BinaryExpressionBase
 
+def _values_equal(left_value: Any, right_value: Any) -> bool:
+    # values of different types are never equal, this is applied to the members of arrays as well so that
+    # [true] == [1] is the same as true == 1
+    if type(left_value) is not type(right_value):
+        return False
+    if isinstance(left_value, tuple):
+        if len(left_value) != len(right_value):
+            return False
+        return all(_values_equal(left, right) for left, right in zip(left_value, right_value))
+    return bool(operator.eq(left_value, right_value))
+
 class LogicExpression(BinaryExpressionBase):
     """A class for representing logical expressions from the grammar text such as "and" and "or"."""
     def _op_and(self, thing: Any) -> bool:
@@ -56,16 +67,12 @@ class ComparisonExpression(BinaryExpressionBase):
     def _op_eq(self, thing: Any) -> bool:
         left_value = self.left.evaluate(thing)
         right_value = self.right.evaluate(thing)
-        if type(left_value) is not type(right_value):
-            return False
-        return operator.eq(left_value, right_value)
+        return _values_equal(left_value, right_value)
 
     def _op_ne(self, thing: Any) -> bool:
         left_value = self.left.evaluate(thing)
         right_value = self.right.evaluate(thing)
-        if type(left_value) is not type(right_value):
-            return True
-        return operator.ne(left_value, right_value)
+        return not _values_equal(left_value, right_value)
 
 class ArithmeticComparisonExpression(ComparisonExpression):
     """

@@ -17,6 +17,9 @@ Version 5.3.0
 * The ``to_int`` and ``to_flt`` attributes of ``STRING`` values now accept negative numbers, e.g. ``"-10".to_int`` is
   ``-10``. Previously, ``to_flt`` returned ``nan`` and ``to_int`` raised an
   :py:exc:`~rule_engine.errors.EvaluationError`.
+* ``TIMEDELTA`` literals that are too large, such as ``t"P1000000000D"``, now raise an
+  :py:exc:`~rule_engine.errors.ArithmeticError`, so :py:meth:`~rule_engine.engine.Rule.is_valid` returns ``False`` for
+  them. Previously, Python's :py:exc:`OverflowError` was raised.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

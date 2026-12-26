@@ -952,6 +952,13 @@ class EngineDatetimeRuleTests(unittest.TestCase):
         rule = engine.Rule("d'2022-06-12' - t'P1D' == d'2022-06-11'")
         self.assertTrue(rule.evaluate({}))
 
+    def test_timedelta_out_of_range(self):
+        for text in ('t"P1000000000D"', 't"P999999999DT24H"', 't"PT' + '9' * 400 + 'S"'):
+            with self.subTest(text=text):
+                self.assertFalse(engine.Rule.is_valid(text))
+                with self.assertRaises(errors.ArithmeticError):
+                    engine.Rule(text)
+
 class ContextSerializationTests(unittest.TestCase):
     def test_context_pickle_default(self):
         context = engine.Context()

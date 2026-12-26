@@ -113,6 +113,7 @@ def parse_timedelta(string: str) -> datetime.timedelta:
 
     :param str string: The string to parse.
     :rtype: datetime.timedelta
+    :raises ~rule_engine.errors.ArithmeticError: The time period is too large for a :py:class:`datetime.timedelta`.
     """
     if string == "P":
         raise errors.TimedeltaSyntaxError('empty timedelta string', string)
@@ -126,10 +127,13 @@ def parse_timedelta(string: str) -> datetime.timedelta:
             for key, val in match.groupdict().items()
     }
 
-    return datetime.timedelta(
-            weeks=groups['weeks'],
-            days=groups['days'],
-            hours=groups['hours'],
-            minutes=groups['minutes'],
-            seconds=groups['seconds'],
-    )
+    try:
+        return datetime.timedelta(
+                weeks=groups['weeks'],
+                days=groups['days'],
+                hours=groups['hours'],
+                minutes=groups['minutes'],
+                seconds=groups['seconds'],
+        )
+    except OverflowError:
+        raise errors.ArithmeticError('arithmetic error: timedelta is out of range') from None

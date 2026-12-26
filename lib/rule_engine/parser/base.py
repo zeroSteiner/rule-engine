@@ -30,6 +30,7 @@
 #  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 
+import decimal
 import threading
 import types
 from typing import TYPE_CHECKING, Any
@@ -107,5 +108,7 @@ class ParserBase(object):
             # phase 1: parse the string into a tree of deferred nodes
             result = self._parser.parse(text, **kwargs)
             self.context = None
-        # phase 2: initialize each AST node recursively, providing them with an opportunity to define assignments
-        return result.build()
+        # phase 2: initialize each AST node recursively, providing them with an opportunity to define assignments.
+        # Constant expressions are evaluated here, so they need the same decimal context as Rule.evaluate
+        with decimal.localcontext(context.decimal_context):
+            return result.build()

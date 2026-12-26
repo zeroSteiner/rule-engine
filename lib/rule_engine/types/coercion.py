@@ -36,7 +36,7 @@ import decimal
 import functools
 import math
 import sys
-from typing import Any, Callable, Iterable, NoReturn
+from typing import Any, Callable, NoReturn
 
 from .. import errors
 from .datatype import DataType
@@ -76,14 +76,6 @@ def _assert_int_size(value: int, int_max_digits: int | None = None) -> None:
     # only compare the value to the limit when the bit length alone isn't enough to tell
     if bit_length > _int_max_bits(int_max_digits) or abs(value) >= _int_limit(int_max_digits):
         _raise_int_size_error(int_max_digits)
-
-def _assert_member_int_sizes(values: Iterable[Any], int_max_digits: int) -> None:
-    # SET members aren't converted, but comparing one to a FLOAT value converts it, so check the size of the integers
-    for value in values:
-        if isinstance(value, int):
-            _assert_int_size(value, int_max_digits)
-        elif isinstance(value, (frozenset, tuple)):
-            _assert_member_int_sizes(value, int_max_digits)
 
 def _assert_int_bit_length(bit_length: int, int_max_digits: int | None = None) -> None:
     # check the size of an integer that hasn't been created yet, this only rejects bit lengths that are too large for
@@ -155,10 +147,10 @@ def coerce_value(value: Any, verify_type: bool = True, *, int_max_digits: int | 
                 ) for k, v in value.items()
         )
     # SET
-    elif isinstance(value, set):
+    elif isinstance(value, (frozenset, set)):
         int_max_digits = _get_int_max_digits(int_max_digits)
-        if int_max_digits:
-            _assert_member_int_sizes(value, int_max_digits)
+        members = (coerce_value(v, verify_type=False, int_max_digits=int_max_digits) for v in value)
+        value = set(members) if isinstance(value, set) else frozenset(members)
     if verify_type:
         DataType.from_value(value)  # use this to raise a TypeError, if the type is incompatible
     return value

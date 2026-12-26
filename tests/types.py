@@ -119,13 +119,25 @@ class CoercionTests(unittest.TestCase):
         self.assertEqual(types.coerce_value(decimal.Decimal('1e300'), int_max_digits=20), decimal.Decimal('1e300'))
 
     def test_coerce_int_max_digits_set(self):
-        # SET members aren't converted, their size is only checked
         value = {1, 'one', (2, frozenset([3]))}
-        self.assertIs(types.coerce_value(value, int_max_digits=1), value)
+        self.assertEqual(types.coerce_value(value, int_max_digits=1), value)
         for value in ({10 ** 20}, {(1, (10 ** 20,))}, {frozenset([-10 ** 20])}):
             with self.subTest(value=value), self.assertRaises(errors.ArithmeticError):
                 types.coerce_value(value, int_max_digits=20)
         self.assertEqual(types.coerce_value({10 ** 20}, int_max_digits=0), {10 ** 20})
+
+    def test_coerce_set_members(self):
+        value = {1, 0.1, 'one', (2, 0.2), frozenset([0.3])}
+        self.assertEqual(
+                types.coerce_value(value, verify_type=False),
+                {
+                    decimal.Decimal(1),
+                    decimal.Decimal('0.1'),
+                    'one',
+                    (decimal.Decimal(2), decimal.Decimal('0.2')),
+                    frozenset([decimal.Decimal('0.3')])
+                }
+        )
 
     def test_coerce_int_max_digits_large_limit(self):
         # 10 ** int_max_digits is slow to calculate for large limits, so it's only used when the bit length isn't enough

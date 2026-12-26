@@ -249,14 +249,13 @@ class _ObjectDataTypeDef(_DataTypeDef):
         :py:attr:`~rule_engine.types.DataType.NULLABLE` wrappers around the column type; scalar relationships whose
         local foreign-key columns are nullable are wrapped the same way.
 
-        By default (``strict=True``) a column whose ``python_type`` raises :py:exc:`NotImplementedError`
+        By default (``strict=True``) a column whose ``python_type`` is not implemented
         (typically dialect-specific types such as PostgreSQL ``CIDR`` or ``INET``) or resolves to a Python type
         Rule Engine cannot map raises :py:exc:`ValueError`; pass ``strict=False`` to record such columns as
         :py:attr:`DataType.UNDEFINED` so they remain selectable without parse-time type checking.
         :py:class:`~sqlalchemy.Enum` columns are surfaced as :py:attr:`DataType.STRING` unless the enum class is
         an :py:class:`int` subclass, in which case they become :py:attr:`DataType.FLOAT`.
-        :py:class:`~sqlalchemy.JSON` columns report ``dict`` as their ``python_type`` and therefore map to
-        :py:attr:`DataType.MAPPING` with untyped keys and values; the nested values remain untyped.
+        :py:class:`~sqlalchemy.JSON` columns map to :py:attr:`DataType.MAPPING` with untyped keys and values; the nested values remain untyped.
 
         Relationships declared on *cls* are expanded into nested OBJECT schemas. Collection relationships
         (``uselist=True``) are wrapped in :py:attr:`DataType.ARRAY`. Back-references to the enclosing class

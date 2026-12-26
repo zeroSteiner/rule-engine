@@ -843,6 +843,13 @@ class EngineRuleTests(unittest.TestCase):
         with self.assertRaises(errors.EvaluationError):
             engine.Rule('b"a" < b"b"')
 
+    def test_engine_rule_set_of_floats(self):
+        # 0.1 is not equal to Decimal('0.1'), so the members need to be converted
+        thing = {'set': {0.1, 0.5}, 'value': 0.1}
+        for rule in ('0.1 in set', 'value in set', 'set == {0.1, 0.5}', '(set & {0.1}).length == 1', '(set | {0.1}).length == 2'):
+            with self.subTest(rule=rule):
+                self.assertTrue(engine.Rule(rule).matches(thing))
+
     def test_engine_rule_string_to_int_leading_zeros(self):
         rule = engine.Rule('zip.to_int >= 2100 and zip.to_int < 2200')
         self.assertTrue(rule.matches({'zip': '02134'}))
@@ -1246,7 +1253,6 @@ class EngineIntMaxDigitsTests(unittest.TestCase):
             self.assertTrue(engine.Rule('(1e5000).{0} > 0'.format(attribute), context=context).matches({}))
 
     def test_engine_int_max_digits_set(self):
-        # SET members aren't converted but comparing a large integer to a FLOAT value converts it
         rule = engine.Rule('1 in value', context=engine.Context(int_max_digits=20))
         self.assertTrue(rule.matches({'value': {1, 10 ** 20 - 1}}))
         for value in ({10 ** 20}, {(1, (10 ** 20,))}, {frozenset([10 ** 20])}):

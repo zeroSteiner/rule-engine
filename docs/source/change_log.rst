@@ -17,6 +17,9 @@ Version 5.3.0
 * The ``to_int`` and ``to_flt`` attributes of ``STRING`` values now accept negative numbers, e.g. ``"-10".to_int`` is
   ``-10``. Previously, ``to_flt`` returned ``nan`` and ``to_int`` raised an
   :py:exc:`~rule_engine.errors.EvaluationError`.
+* The members of Python :py:class:`set` values are now converted like those of other compound values. Previously, a
+  ``float`` member was not equal to the same ``FLOAT`` value, so ``0.1 in {0.1, 0.2}`` was false if the set was provided
+  by the thing.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

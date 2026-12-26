@@ -37,11 +37,25 @@ from typing import Any, Callable, cast
 from .definitions import _DataTypeDef, _NullableDataTypeDef, _ReferenceDataTypeDef
 from ._object import _ObjectDataTypeDef
 
+def _get_sqlalchemy_python_type(column_type: Any) -> Any:
+    """
+    Get the Python type that a SQLAlchemy :py:class:`~sqlalchemy.types.TypeEngine` reports for its values. SQLAlchemy
+    2.1 reports :py:class:`object` for :py:class:`~sqlalchemy.JSON` instead of :py:class:`dict`, and also for the types
+    for which SQLAlchemy 2.0 raises :py:exc:`NotImplementedError`. The results of SQLAlchemy 2.0 are used for both.
+    """
+    import sqlalchemy
+    if isinstance(column_type, sqlalchemy.JSON):
+        return dict
+    python_type = column_type.python_type
+    if python_type is object:
+        raise NotImplementedError()
+    return python_type
+
 def _resolve_sqlalchemy_column_type(column: Any, strict: bool) -> _DataTypeDef:
     """
     Translate a SQLAlchemy column's :py:class:`~sqlalchemy.types.TypeEngine` into a :py:class:`_DataTypeDef`.
-    When *strict* is ``False``, column types whose ``python_type`` raises :py:exc:`NotImplementedError`
-    (typically dialect-specific types) and column types whose Python type cannot be mapped to a Rule Engine type
+    When *strict* is ``False``, column types whose ``python_type`` is not implemented (typically dialect-specific types)
+    and column types whose Python type cannot be mapped to a Rule Engine type
     fall back to :py:attr:`DataType.UNDEFINED` instead of raising :py:exc:`ValueError`.
     """
     import sqlalchemy
@@ -63,7 +77,7 @@ def _resolve_sqlalchemy_column_type(column: Any, strict: bool) -> _DataTypeDef:
     if isinstance(column_type, sqlalchemy.ARRAY):
         item_type = column_type.item_type
         try:
-            item_python_type = item_type.python_type
+            item_python_type = _get_sqlalchemy_python_type(item_type)
         except NotImplementedError:
             if strict:
                 raise ValueError(
@@ -79,7 +93,7 @@ def _resolve_sqlalchemy_column_type(column: Any, strict: bool) -> _DataTypeDef:
                 raise
             return cast(_DataTypeDef, DataType.ARRAY(DataType.UNDEFINED))
     try:
-        python_type = column_type.python_type
+        python_type = _get_sqlalchemy_python_type(column_type)
     except NotImplementedError:
         if strict:
             raise ValueError(

@@ -33,6 +33,7 @@
 import datetime
 import enum
 import unittest
+import unittest.mock
 import uuid
 
 import rule_engine
@@ -211,9 +212,23 @@ class SqlAlchemyObjectTests(unittest.TestCase):
         self.assertTrue(rule.matches({'obj': _Task(id=1, priority=_Priority.HIGH)}))
 
     def test_object_from_sqlalchemy_json_column(self):
-        # sqlalchemy.JSON reports python_type as dict, so it threads through DataType.from_type to MAPPING
+        # sqlalchemy.JSON maps to MAPPING, its python_type is dict in SQLAlchemy 2.0 and object in 2.1
         schema = DataType.OBJECT.from_sqlalchemy('Hero', _Hero)
         self.assertEqual(schema.attributes['profile'], DataType.MAPPING(DataType.UNDEFINED, DataType.UNDEFINED))
+
+    def test_object_from_sqlalchemy_json_column_python_type_object(self):
+        # SQLAlchemy 2.1 reports object for JSON values, make sure that it is not used with any version
+        with unittest.mock.patch.object(sqlalchemy.JSON, 'python_type', object):
+            schema = DataType.OBJECT.from_sqlalchemy('Hero', _Hero)
+        self.assertEqual(schema.attributes['profile'], DataType.MAPPING(DataType.UNDEFINED, DataType.UNDEFINED))
+
+    def test_object_from_sqlalchemy_python_type_object(self):
+        # SQLAlchemy 2.1 reports object where 2.0 raises NotImplementedError, both are handled the same
+        with unittest.mock.patch.object(_OpaqueType, 'python_type', object):
+            with self.assertRaisesRegex(ValueError, r"can not map column 'blob' to a compatible data type"):
+                DataType.OBJECT.from_sqlalchemy('WithOpaque', _WithOpaque)
+            schema = DataType.OBJECT.from_sqlalchemy('WithOpaque', _WithOpaque, strict=False)
+        self.assertIs(schema.attributes['blob'], DataType.UNDEFINED)
 
     def test_object_from_sqlalchemy_unsupported_python_type_strict(self):
         # by default (strict=True), an opaque column type raises ValueError

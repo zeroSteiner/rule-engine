@@ -92,6 +92,12 @@ class ContainsExpression(ExpressionBase):
         if container_value_type == DataType.BYTES or container_value_type == DataType.STRING:
             if DataType.from_value(member_value) != container_value_type:
                 raise errors.EvaluationError('data type mismatch')
+        elif DataType.is_type(container_value_type, DataType.SET) or DataType.is_type(container_value_type, DataType.MAPPING):
+            # set members and mapping keys are hashable, so a value that isn't (e.g. a MAPPING) can't be one of them
+            try:
+                hash(member_value)
+            except TypeError:
+                return False
         return bool(member_value in container_value)
 
     def reduce(self) -> ExpressionBase:

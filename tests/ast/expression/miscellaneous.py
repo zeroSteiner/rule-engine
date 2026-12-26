@@ -128,6 +128,25 @@ class ContainsExpressionTests(unittest.TestCase):
         member = ast.StringExpression(context, 'x')
         self.assertFalse(ast.ContainsExpression(context, container, member).evaluate(None))
 
+    def test_ast_expression_contains_unhashable_member(self):
+        # SET members and MAPPING keys are always hashable, so an unhashable value is never one of them, like it is never
+        # a member of an ARRAY it doesn't equal
+        mapping = {'one': 1}
+        for container_value in ((1, 2), {1, 2}, {'one': 1}):
+            container = ast.SymbolExpression(context, 'container')
+            for member_value in (mapping, (mapping,)):
+                member = ast.SymbolExpression(context, 'member')
+                contains = ast.ContainsExpression(context, container, member)
+                thing = {'container': container_value, 'member': member_value}
+                self.assertFalse(contains.evaluate(thing), msg="{!r} in {!r}".format(member_value, container_value))
+
+        member = ast.SymbolExpression(context, 'member')
+        thing = {'container': [mapping], 'member': mapping}
+        self.assertTrue(ast.ContainsExpression(context, ast.SymbolExpression(context, 'container'), member).evaluate(thing))
+
+        for rule_text in ('{"one": 1} in {1, 2}', '{"one": 1} in {"one": 1}', '[{"one": 1}] in {1, 2}'):
+            self.assertFalse(engine.Rule(rule_text).evaluate(None), msg=rule_text)
+
     def test_ast_expression_contains_error(self):
         container = ast.StringExpression(context, 'Rule Engine')
         member = ast.FloatExpression(context, 1.0)

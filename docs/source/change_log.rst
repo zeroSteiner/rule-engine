@@ -17,6 +17,11 @@ Version 5.3.0
 * The ``to_int`` and ``to_flt`` attributes of ``STRING`` values now accept negative numbers, e.g. ``"-10".to_int`` is
   ``-10``. Previously, ``to_flt`` returned ``nan`` and ``to_int`` raised an
   :py:exc:`~rule_engine.errors.EvaluationError`.
+* Additions, subtractions, negations and ordered comparisons without a result, such as ``inf - inf``, ``nan < 1`` and
+  dates or times that are out of range, now raise an :py:exc:`~rule_engine.errors.ArithmeticError`, like the other
+  arithmetic operators. Ordered comparisons of values without an order, such as ``MAPPING`` values, now raise an
+  :py:exc:`~rule_engine.errors.EvaluationError` when the types of the symbols are not known beforehand. Previously,
+  Python's own exceptions were raised.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

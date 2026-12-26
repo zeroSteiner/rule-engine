@@ -101,7 +101,12 @@ class ArithmeticComparisonExpression(ComparisonExpression):
             return self.__op_arithmetic_arrays(op, left_value, right_value)
         elif type(left_value) is not type(right_value):
             raise errors.EvaluationError('data type mismatch')
-        return op(left_value, right_value)
+        try:
+            return op(left_value, right_value)
+        except ArithmeticError:  # decimal.Decimal does not order nan
+            raise errors.ArithmeticError('arithmetic error') from None
+        except TypeError:  # the values can not be ordered, e.g. mappings
+            raise errors.EvaluationError('data type mismatch') from None
 
     _op_ge = functools.partialmethod(__op_arithmetic, operator.ge)
     _op_gt = functools.partialmethod(__op_arithmetic, operator.gt)

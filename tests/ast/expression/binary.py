@@ -139,6 +139,28 @@ class ArithmeticExpressionTests(BinaryExpressionTestsBase):
             with self.assertRaises(errors.ArithmeticError):
                 self.assertExpressionTests(operation, ast.FloatExpression(context, 2.0), ast.FloatExpression(context, 0.0))
 
+    def test_ast_expression_left_operator_right_arithmetic_undefined_results(self):
+        date_max, date_min = datetime.datetime.max, datetime.datetime.min
+        delta = datetime.timedelta(days=1)
+        for text, left, right in (
+                ('left + right', float('inf'), float('-inf')),
+                ('left - right', float('inf'), float('inf')),
+                ('left + right', date_max, delta),
+                ('left - right', date_min, delta),
+                ('left + right', datetime.timedelta.max, delta),
+                ('left - right', datetime.timedelta.min, delta),
+                ('-left', datetime.timedelta.max, None),
+                ('left < right', float('nan'), 1),
+                ('left >= right', 1, float('nan')),
+                ('left > right', [1, float('nan')], [1, 2])
+        ):
+            with self.subTest(text=text, left=left, right=right), self.assertRaises(errors.ArithmeticError):
+                engine.Rule(text).evaluate({'left': left, 'right': right})
+        # operations on literals are evaluated while the rule is parsed
+        for text in ('inf - inf', 'd"9999-12-31" + t"P1D"', 'nan < 1'):
+            with self.subTest(text=text), self.assertRaises(errors.ArithmeticError):
+                engine.Rule(text)
+
     def test_ast_expression_left_operator_right_arithmetic_type_errors(self):
         for operation in ('fdiv', 'tdiv', 'mod', 'mul', 'pow'):
             with self.assertRaises(errors.EvaluationError):
@@ -486,6 +508,12 @@ class ComparisonExpressionTests(BinaryExpressionTestsBase):
         self.assertExpressionTests('eq', names1, names2, False)
         self.assertExpressionTests('ne', names1, names1, False)
         self.assertExpressionTests('ne', names1, names2, True)
+
+    def test_ast_expression_left_operator_right_comparison_unordered(self):
+        # the types of the symbols are not known until the rule is evaluated
+        for operator_ in ('<', '<=', '>', '>='):
+            with self.subTest(operator=operator_), self.assertRaises(errors.EvaluationError):
+                engine.Rule('left {} right'.format(operator_)).evaluate({'left': {'a': 1}, 'right': {'a': 2}})
 
     def test_ast_expression_left_operator_right_comparison_object(self):
         typed_context = engine.Context(type_resolver=engine.type_resolver_from_dict({'thing': types.DataType.OBJECT}))

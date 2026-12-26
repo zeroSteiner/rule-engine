@@ -82,7 +82,10 @@ class AddExpression(BinaryExpressionBase):
             _assert_is_string(left_value, right_value)
         else:
             _assert_is_numeric(left_value, right_value)
-        return operator.add(left_value, right_value)
+        try:
+            return operator.add(left_value, right_value)
+        except ArithmeticError:  # e.g. inf + -inf or a datetime that is out of range
+            raise errors.ArithmeticError('arithmetic error') from None
 
 class SubtractExpression(BinaryExpressionBase):
     """
@@ -125,7 +128,10 @@ class SubtractExpression(BinaryExpressionBase):
                 raise errors.EvaluationError('data type mismatch (not a timedelta value)')
         else:
             _assert_is_numeric(left_value, right_value)
-        return operator.sub(left_value, right_value)
+        try:
+            return operator.sub(left_value, right_value)
+        except ArithmeticError:
+            raise errors.ArithmeticError('arithmetic error') from None
 
 def _floordiv(left: Any, right: Any) -> Any:
     # decimal.Decimal rounds // towards zero, round towards negative infinity like int and float do

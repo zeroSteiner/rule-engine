@@ -53,6 +53,11 @@ from ..literal import BooleanExpression, NullExpression
 if TYPE_CHECKING:
     from ...engine.context import Context
 
+def _is_same_key_type(key: Any, item: Any) -> bool:
+    if isinstance(key, tuple) and isinstance(item, tuple):
+        return all(map(_is_same_key_type, key, item))
+    return isinstance(key, bool) == isinstance(item, bool)
+
 class ContainsExpression(ExpressionBase):
     """An expression used to test whether an item exists within a container."""
     __slots__ = ('container', 'member')
@@ -309,6 +314,11 @@ class GetItemExpression(ExpressionBase):
             resolved_item = int(resolved_item)
         try:
             value = operator.getitem(resolved_obj, resolved_item)
+            if isinstance(resolved_obj, collections.abc.Mapping) and (isinstance(resolved_item, tuple) or resolved_item in (0, 1)):
+                # Python considers true and 1 to be the same key
+                key = next((key for key in resolved_obj if key == resolved_item), resolved_item)
+                if not _is_same_key_type(key, resolved_item):
+                    raise KeyError(resolved_item)
         except (IndexError, KeyError):
             if self.safe:
                 return None

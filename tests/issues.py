@@ -31,6 +31,7 @@
 #
 
 import datetime
+import decimal
 import random
 import re
 import unittest
@@ -138,3 +139,21 @@ class GitHubIssueTests(unittest.TestCase):
     def test_number_104(self):
         rule = engine.Rule(r"'André' in name")
         self.assertTrue(rule.matches({'name': 'André the Giant'}))
+
+    def test_number_137(self):
+        for expression, mapping in (
+                ('m[true]', {1: 'number'}),
+                ('m[true]', {1: 'number', 'name': 'string'}),
+                ('m[1]', {True: 'boolean'}),
+                ('m[0]', {False: 'boolean'}),
+                ('m[[1,]]', {(True,): 'boolean'}),
+        ):
+            with self.subTest(expression=expression):
+                with self.assertRaises(errors.LookupError):
+                    engine.Rule(expression).evaluate({'m': mapping})
+
+        self.assertIsNone(engine.Rule('m&[true]').evaluate({'m': {1: 'number'}}))
+        self.assertEqual(engine.Rule('m[1]').evaluate({'m': {1.0: 'float'}}), 'float')
+        self.assertEqual(engine.Rule('m[1]').evaluate({'m': {decimal.Decimal(1): 'decimal'}}), 'decimal')
+        self.assertEqual(engine.Rule('m[true]').evaluate({'m': {True: 'boolean'}}), 'boolean')
+        self.assertEqual(engine.Rule('m[[true,]]').evaluate({'m': {(True,): 'boolean'}}), 'boolean')

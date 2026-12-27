@@ -17,6 +17,8 @@ Version 5.3.0
 * The ``to_int`` and ``to_flt`` attributes of ``STRING`` values now accept negative numbers, e.g. ``"-10".to_int`` is
   ``-10``. Previously, ``to_flt`` returned ``nan`` and ``to_int`` raised an
   :py:exc:`~rule_engine.errors.EvaluationError`.
+* Item lookups on ``MAPPING`` values now tell ``BOOLEAN`` and ``FLOAT`` keys apart when the type of the mapping is not
+  known in advance, so ``m[true]`` no longer finds the key ``1``.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

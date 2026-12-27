@@ -136,4 +136,4 @@ def parse_timedelta(string: str) -> datetime.timedelta:
                 seconds=groups['seconds'],
         )
     except OverflowError:
-        raise errors.ArithmeticError('arithmetic error: timedelta is out of range') from None
+        raise errors.ArithmeticError('timedelta is out of range') from None

@@ -6,7 +6,7 @@ on:
 
 jobs:
   unit-tests:
-    name: Test on Python v${{ matrix.python-version }}${{ matrix.dateutil && format(' with python-dateutil {0}', matrix.dateutil) || '' }}
+    name: Test on Python v${{ matrix.python-version }}${{ matrix.dateutil && format(' with python-dateutil {0}', matrix.dateutil) || '' }}${{ matrix.sqlalchemy && format(' with SQLAlchemy {0}', matrix.sqlalchemy) || '' }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -19,6 +19,10 @@ jobs:
             dateutil: '3.0.0'
           - python-version: '3.14'
             dateutil: '4.0.0'
+          # the newest SQLAlchemy release series, the locked version is 2.0
+          - python-version: '3.14'
+            dateutil: ''
+            sqlalchemy: '2.1.*'
 
     steps:
       - name: Checkout the repository
@@ -42,6 +46,10 @@ jobs:
       - name: Install python-dateutil ${{ matrix.dateutil }}
         if: matrix.dateutil
         run: uv pip install "python-dateutil==${{ matrix.dateutil }}"
+
+      - name: Install SQLAlchemy ${{ matrix.sqlalchemy }}
+        if: matrix.sqlalchemy
+        run: uv pip install "sqlalchemy==${{ matrix.sqlalchemy }}"
 
       - name: Generate the parser tables
         run: uv run --no-sync invoke tables

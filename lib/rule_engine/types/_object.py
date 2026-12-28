@@ -255,7 +255,8 @@ class _ObjectDataTypeDef(_DataTypeDef):
         :py:attr:`DataType.UNDEFINED` so they remain selectable without parse-time type checking.
         :py:class:`~sqlalchemy.Enum` columns are surfaced as :py:attr:`DataType.STRING` unless the enum class is
         an :py:class:`int` subclass, in which case they become :py:attr:`DataType.FLOAT`.
-        :py:class:`~sqlalchemy.JSON` columns map to :py:attr:`DataType.MAPPING` with untyped keys and values; the nested values remain untyped.
+        :py:class:`~sqlalchemy.JSON` columns map to :py:attr:`DataType.MAPPING` with untyped keys and values; the nested
+        values remain untyped.
 
         Relationships declared on *cls* are expanded into nested OBJECT schemas. Collection relationships
         (``uselist=True``) are wrapped in :py:attr:`DataType.ARRAY`. Back-references to the enclosing class

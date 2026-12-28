@@ -44,10 +44,10 @@ def _get_sqlalchemy_python_type(column_type: Any) -> Any:
     for which SQLAlchemy 2.0 raises :py:exc:`NotImplementedError`. The results of SQLAlchemy 2.0 are used for both.
     """
     import sqlalchemy
-    if isinstance(column_type, sqlalchemy.JSON):
-        return dict
     python_type = column_type.python_type
     if python_type is object:
+        if isinstance(column_type, sqlalchemy.JSON):
+            return dict
         raise NotImplementedError()
     return python_type
 

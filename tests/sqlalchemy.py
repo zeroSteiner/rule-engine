@@ -84,6 +84,19 @@ if _HAS_SQLALCHEMY:
         def python_type(self):
             raise NotImplementedError
 
+    class _JSONList(sqlalchemy.JSON):
+        """A JSON type with values that are always arrays."""
+        cache_ok = True
+
+        @property
+        def python_type(self):
+            return list
+
+    class _WithJSONList(_Base):
+        __tablename__ = 'with_json_lists'
+        id: Mapped[int] = mapped_column(primary_key=True)
+        tags = mapped_column(_JSONList, nullable=False)
+
     class _WithOpaque(_Base):
         __tablename__ = 'with_opaques'
         id: Mapped[int] = mapped_column(primary_key=True)
@@ -221,6 +234,14 @@ class SqlAlchemyObjectTests(unittest.TestCase):
         with unittest.mock.patch.object(sqlalchemy.JSON, 'python_type', object):
             schema = DataType.OBJECT.from_sqlalchemy('Hero', _Hero)
         self.assertEqual(schema.attributes['profile'], DataType.MAPPING(DataType.UNDEFINED, DataType.UNDEFINED))
+
+    def test_object_from_sqlalchemy_json_subclass_python_type(self):
+        # a python_type that is defined by a subclass of sqlalchemy.JSON takes precedence
+        schema = DataType.OBJECT.from_sqlalchemy('WithJSONList', _WithJSONList)
+        self.assertEqual(schema.attributes['tags'], DataType.ARRAY(DataType.UNDEFINED))
+        context = rule_engine.Context(type_resolver=rule_engine.type_resolver_from_dict({'obj': schema}))
+        rule = rule_engine.Rule('"x" in obj.tags', context=context)
+        self.assertTrue(rule.matches({'obj': _WithJSONList(id=1, tags=['x'])}))
 
     def test_object_from_sqlalchemy_python_type_object(self):
         # SQLAlchemy 2.1 reports object where 2.0 raises NotImplementedError, both are handled the same

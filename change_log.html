@@ -141,6 +141,9 @@ dates or times that are out of range, now raise an <a class="reference internal"
 arithmetic operators. Ordered comparisons of values without an order, such as <code class="docutils literal notranslate"><span class="pre">MAPPING</span></code> values, now raise an
 <a class="reference internal" href="rule_engine/errors.html#rule_engine.errors.EvaluationError" title="rule_engine.errors.EvaluationError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">EvaluationError</span></code></a> when the types of the symbols are not known beforehand. Previously,
 Python’s own exceptions were raised.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">to_int</span></code> and <code class="docutils literal notranslate"><span class="pre">to_flt</span></code> attributes of <code class="docutils literal notranslate"><span class="pre">STRING</span></code> values now keep the exact value of strings with a fraction or
+exponent, as <code class="docutils literal notranslate"><span class="pre">FLOAT</span></code> literals do. Previously, they were rounded to the precision of a binary float, so
+<code class="docutils literal notranslate"><span class="pre">&quot;9007199254740993.0&quot;.to_int</span></code> was <code class="docutils literal notranslate"><span class="pre">9007199254740992</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;1e400&quot;.to_flt</span></code> was <code class="docutils literal notranslate"><span class="pre">inf</span></code>.</p></li>
 </ul>
 </section>
 <section id="version-5-2-0">

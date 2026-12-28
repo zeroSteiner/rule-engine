@@ -154,8 +154,12 @@ class ArithmeticExpressionTests(BinaryExpressionTestsBase):
                 ('left >= right', 1, float('nan')),
                 ('left > right', [1, float('nan')], [1, 2])
         ):
-            with self.subTest(text=text, left=left, right=right), self.assertRaises(errors.ArithmeticError):
-                engine.Rule(text).evaluate({'left': left, 'right': right})
+            with self.subTest(text=text, left=left, right=right):
+                with self.assertRaises(errors.ArithmeticError) as caught:
+                    engine.Rule(text).evaluate({'left': left, 'right': right})
+                # the message names the operator
+                symbol = '-' if text == '-left' else text.split()[1]
+                self.assertIn("'{}'".format(symbol), caught.exception.message)
         # operations on literals are evaluated while the rule is parsed
         for text in ('inf - inf', 'd"9999-12-31" + t"P1D"', 'nan < 1'):
             with self.subTest(text=text), self.assertRaises(errors.ArithmeticError):

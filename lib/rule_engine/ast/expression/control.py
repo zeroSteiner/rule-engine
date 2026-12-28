@@ -48,6 +48,7 @@ from ..base import (
         _is_reduced,
         _propagate_nullable,
         _resolve_type,
+        _undefined_result_error,
 )
 from ..literal import BooleanExpression, FloatExpression, TimedeltaExpression
 
@@ -235,7 +236,7 @@ class UnaryExpression(ExpressionBase):
         try:
             return op(right)
         except ArithmeticError:  # e.g. a timedelta that is out of range
-            raise errors.ArithmeticError('arithmetic error') from None
+            raise _undefined_result_error(self.type) from None
 
     _op_uminus = functools.partialmethod(__op_arithmetic, operator.neg)
 

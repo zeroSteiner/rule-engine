@@ -175,7 +175,9 @@ class SetExpression(_CollectionMixin, LiteralExpressionBase):  # type: ignore[ov
 
     @classmethod
     def build(cls, context: 'Context', value: Iterable[ExpressionBase]) -> 'SetExpression':  # type: ignore[override]
-        built = set(member.build() for member in value)
+        # Preserve source order so the first of two equal values (e.g. 1 and true)
+        # survives when evaluation constructs the Python set.
+        built = tuple(member.build() for member in value)
         return cls(context, built)
 
 class StringExpression(LiteralExpressionBase):

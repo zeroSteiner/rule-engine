@@ -27,6 +27,8 @@ Version 5.3.0
 * The ``to_int`` and ``to_flt`` attributes of ``STRING`` values now keep the exact value of strings with a fraction or
   exponent, as ``FLOAT`` literals do. Previously, they were rounded to the precision of a binary float, so
   ``"9007199254740993.0".to_int`` was ``9007199254740992`` and ``"1e400".to_flt`` was ``inf``.
+* ``SET`` literals now retain source order when building their expressions, making the surviving value deterministic
+  when equal Boolean and numeric members collapse into a Python set (e.g. ``{1, true}`` and ``{true, 1}``).
 
 Version 5.2.0
 ^^^^^^^^^^^^^

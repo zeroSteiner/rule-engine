@@ -33,6 +33,7 @@
 import datetime
 import enum
 import unittest
+import unittest.mock
 import uuid
 
 import rule_engine
@@ -82,6 +83,19 @@ if _HAS_SQLALCHEMY:
         @property
         def python_type(self):
             raise NotImplementedError
+
+    class _JSONList(sqlalchemy.JSON):
+        """A JSON type with values that are always arrays."""
+        cache_ok = True
+
+        @property
+        def python_type(self):
+            return list
+
+    class _WithJSONList(_Base):
+        __tablename__ = 'with_json_lists'
+        id: Mapped[int] = mapped_column(primary_key=True)
+        tags = mapped_column(_JSONList, nullable=False)
 
     class _WithOpaque(_Base):
         __tablename__ = 'with_opaques'
@@ -211,9 +225,31 @@ class SqlAlchemyObjectTests(unittest.TestCase):
         self.assertTrue(rule.matches({'obj': _Task(id=1, priority=_Priority.HIGH)}))
 
     def test_object_from_sqlalchemy_json_column(self):
-        # sqlalchemy.JSON reports python_type as dict, so it threads through DataType.from_type to MAPPING
+        # sqlalchemy.JSON maps to MAPPING, its python_type is dict in SQLAlchemy 2.0 and object in 2.1
         schema = DataType.OBJECT.from_sqlalchemy('Hero', _Hero)
         self.assertEqual(schema.attributes['profile'], DataType.MAPPING(DataType.UNDEFINED, DataType.UNDEFINED))
+
+    def test_object_from_sqlalchemy_json_column_python_type_object(self):
+        # SQLAlchemy 2.1 reports object for JSON values, make sure that it is not used with any version
+        with unittest.mock.patch.object(sqlalchemy.JSON, 'python_type', object):
+            schema = DataType.OBJECT.from_sqlalchemy('Hero', _Hero)
+        self.assertEqual(schema.attributes['profile'], DataType.MAPPING(DataType.UNDEFINED, DataType.UNDEFINED))
+
+    def test_object_from_sqlalchemy_json_subclass_python_type(self):
+        # a python_type that is defined by a subclass of sqlalchemy.JSON takes precedence
+        schema = DataType.OBJECT.from_sqlalchemy('WithJSONList', _WithJSONList)
+        self.assertEqual(schema.attributes['tags'], DataType.ARRAY(DataType.UNDEFINED))
+        context = rule_engine.Context(type_resolver=rule_engine.type_resolver_from_dict({'obj': schema}))
+        rule = rule_engine.Rule('"x" in obj.tags', context=context)
+        self.assertTrue(rule.matches({'obj': _WithJSONList(id=1, tags=['x'])}))
+
+    def test_object_from_sqlalchemy_python_type_object(self):
+        # SQLAlchemy 2.1 reports object where 2.0 raises NotImplementedError, both are handled the same
+        with unittest.mock.patch.object(_OpaqueType, 'python_type', object):
+            with self.assertRaisesRegex(ValueError, r"can not map column 'blob' to a compatible data type"):
+                DataType.OBJECT.from_sqlalchemy('WithOpaque', _WithOpaque)
+            schema = DataType.OBJECT.from_sqlalchemy('WithOpaque', _WithOpaque, strict=False)
+        self.assertIs(schema.attributes['blob'], DataType.UNDEFINED)
 
     def test_object_from_sqlalchemy_unsupported_python_type_strict(self):
         # by default (strict=True), an opaque column type raises ValueError

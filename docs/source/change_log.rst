@@ -24,6 +24,9 @@ Version 5.3.0
   arithmetic operators. Ordered comparisons of values without an order, such as ``MAPPING`` values, now raise an
   :py:exc:`~rule_engine.errors.EvaluationError` when the types of the symbols are not known beforehand. Previously,
   Python's own exceptions were raised.
+* The ``to_int`` and ``to_flt`` attributes of ``STRING`` values now keep the exact value of strings with a fraction or
+  exponent, as ``FLOAT`` literals do. Previously, they were rounded to the precision of a binary float, so
+  ``"9007199254740993.0".to_int`` was ``9007199254740992`` and ``"1e400".to_flt`` was ``inf``.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

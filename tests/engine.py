@@ -883,6 +883,14 @@ class EngineRuleTests(unittest.TestCase):
                 with self.subTest(value=value, text=text):
                     self.assertEqual(engine.Rule(text).evaluate(thing), decimal.Decimal(value))
 
+    def test_engine_rule_string_to_flt_precision(self):
+        for value in ('0.1234567890123456789', '-12345678901234567.89', '1234567890123456789012345678901.5', '1e400'):
+            with self.subTest(value=value):
+                result = engine.Rule('value.to_flt').evaluate({'value': value})
+                self.assertEqual(result, decimal.Decimal(value))
+        self.assertTrue(engine.Rule('value.to_flt == 12345678901234567.89').matches({'value': '12345678901234567.89'}))
+        self.assertEqual(engine.Rule('value.to_int').evaluate({'value': '9007199254740993.0'}), 9007199254740993)
+
     def test_engine_rule_parse_float_invalid_prefixed_no_warnings(self):
         rule = engine.Rule('$parse_float(value)')
         with warnings.catch_warnings(record=True) as caught:

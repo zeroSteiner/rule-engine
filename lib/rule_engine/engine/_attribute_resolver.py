@@ -312,6 +312,16 @@ class _AttributeResolver(object):
             # forms with a decimal point or exponent (e.g. 01.5 and 01e5)
             literal = literal.lstrip('0') or '0'
         result = parser.literal_eval(literal)
+        if isinstance(result, float):
+            # a fraction or exponent is read as a binary float, which rounds long values and overflows to inf, so keep
+            # the exact value instead, like a FLOAT literal does
+            try:
+                exact = decimal.Decimal(literal)
+            except decimal.InvalidOperation:
+                pass  # the exponent is too large for a Decimal
+            else:
+                if exact != decimal.Decimal(repr(result)):
+                    return exact.copy_negate() if sign else exact
         return -result if sign else result
 
     @attribute('to_int', types.DataType.STRING, result_type=types.DataType.FLOAT)

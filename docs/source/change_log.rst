@@ -19,6 +19,11 @@ Version 5.3.0
   :py:exc:`~rule_engine.errors.EvaluationError`.
 * Fixed :py:meth:`~rule_engine.types.DataType.OBJECT.from_sqlalchemy` raising a :py:exc:`ValueError` for models with a
   ``JSON`` column when SQLAlchemy 2.1 is used.
+* Additions, subtractions, negations and ordered comparisons without a result, such as ``inf - inf``, ``nan < 1`` and
+  dates or times that are out of range, now raise an :py:exc:`~rule_engine.errors.ArithmeticError`, like the other
+  arithmetic operators. Ordered comparisons of values without an order, such as ``MAPPING`` values, now raise an
+  :py:exc:`~rule_engine.errors.EvaluationError` when the types of the symbols are not known beforehand. Previously,
+  Python's own exceptions were raised.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

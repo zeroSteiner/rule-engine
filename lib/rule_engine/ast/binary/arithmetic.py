@@ -41,7 +41,7 @@ from ...types import DataType, coerce_value
 from ...types import _DataTypeDef
 from ...types.coercion import _assert_int_bit_length
 
-from ..base import _assert_is_bytes, _assert_is_natural_number, _assert_is_numeric, _assert_is_string, _assert_not_nullable, _is_reduced
+from ..base import _assert_is_bytes, _assert_is_natural_number, _assert_is_numeric, _assert_is_string, _assert_not_nullable, _is_reduced, _undefined_result_error
 from .base import BinaryExpressionBase
 
 class AddExpression(BinaryExpressionBase):
@@ -82,7 +82,10 @@ class AddExpression(BinaryExpressionBase):
             _assert_is_string(left_value, right_value)
         else:
             _assert_is_numeric(left_value, right_value)
-        return operator.add(left_value, right_value)
+        try:
+            return operator.add(left_value, right_value)
+        except ArithmeticError:  # e.g. inf + -inf or a datetime that is out of range
+            raise _undefined_result_error(self.type) from None
 
 class SubtractExpression(BinaryExpressionBase):
     """
@@ -125,7 +128,10 @@ class SubtractExpression(BinaryExpressionBase):
                 raise errors.EvaluationError('data type mismatch (not a timedelta value)')
         else:
             _assert_is_numeric(left_value, right_value)
-        return operator.sub(left_value, right_value)
+        try:
+            return operator.sub(left_value, right_value)
+        except ArithmeticError:
+            raise _undefined_result_error(self.type) from None
 
 def _floordiv(left: Any, right: Any) -> Any:
     # decimal.Decimal rounds // towards zero, round towards negative infinity like int and float do
@@ -166,7 +172,7 @@ class ArithmeticExpression(BinaryExpressionBase):
         except ZeroDivisionError:
             raise errors.ArithmeticError('arithmetic error: division by zero') from None
         except ArithmeticError:
-            raise errors.ArithmeticError('arithmetic error') from None
+            raise _undefined_result_error(self.type) from None
         return result
 
     _op_fdiv = functools.partialmethod(__op_arithmetic, _floordiv)
@@ -220,7 +226,7 @@ class BitwiseExpression(BinaryExpressionBase):
         try:
             result = op(left, right)
         except OverflowError:
-            raise errors.ArithmeticError('arithmetic error') from None
+            raise _undefined_result_error(self.type) from None
         return coerce_value(result, int_max_digits=int_max_digits)
 
     def _op_bitwise_set(self, op: Callable[[Any, Any], Any], thing: Any, left: Any) -> Any:

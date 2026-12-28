@@ -31,6 +31,8 @@
 #
 
 import collections.abc
+import datetime
+import decimal
 from typing import TYPE_CHECKING, Any, Iterable
 
 from ... import builtins as _builtins
@@ -81,6 +83,8 @@ def _null_member_plan(declared: _DataTypeDef) -> '_NullMemberPlan | None':
     if not plan:
         return None
     return is_mapping, tuple(plan)
+
+_IMMUTABLE_TYPES = (bool, bytes, datetime.date, datetime.timedelta, decimal.Decimal, str)
 
 def _find_null_member(plan: _NullMemberPlan, value: Any) -> tuple[str, _DataTypeDef] | None:
     """
@@ -240,6 +244,12 @@ class SymbolExpression(ExpressionBase):
     def to_graphviz(self, digraph: Any, *args: Any, **kwargs: Any) -> None:
         digraph.node(str(id(self)), "{}\nname={!r}".format(self.__class__.__name__, self.name))
 
+def _is_mutable(value: Any) -> bool:
+    # whether or not a function that received *value* could have changed it
+    if isinstance(value, tuple):
+        return any(_is_mutable(member) for member in value)
+    return not (value is None or isinstance(value, _IMMUTABLE_TYPES))
+
 class FunctionCallExpression(ExpressionBase):
     __slots__ = ('function', 'arguments',)
     arguments: tuple[ExpressionBase, ...]
@@ -292,7 +302,12 @@ class FunctionCallExpression(ExpressionBase):
             raise error
         except Exception as error:
             raise errors.FunctionCallError('function call failed', error=error, function_name=function_name) from None
-        result = self._new_value(result)
+        loaded_values = self.context._tls.loaded_values
+        if loaded_values and any(_is_mutable(argument) for argument in arguments):
+            # the function may have changed a converted value, or the object that others were loaded from
+            loaded_values.clear()
+        # a function can return the same object with different contents
+        result = self._new_value(result, reuse=False)
         if not DataType.is_compatible(DataType.from_value(result), self.result_type):
             raise errors.FunctionCallError('function call failed (data type mismatch on returned value)', function_name=function_name)
         return result

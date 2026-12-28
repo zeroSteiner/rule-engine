@@ -19,7 +19,10 @@ Version 5.3.0
   :py:exc:`~rule_engine.errors.EvaluationError`.
 * The *default_timezone* of the :py:class:`~rule_engine.engine.Context` is now also applied to ``DATETIME`` members of
   ``ARRAY``, ``SET`` and ``MAPPING`` values. Previously, a rule such as ``date in dates`` was false for dates without a
-  timezone, even when ``dates`` contained ``date``.
+  timezone, even when ``dates`` contained ``date``. Custom functions now also receive these members with a timezone, as
+  they already do for single ``DATETIME`` values. If a function compares them with a :py:class:`~datetime.datetime` that
+  has no timezone, then ``==`` and ``in`` are false, and ``<`` and ``>`` raise a
+  :py:exc:`~rule_engine.errors.FunctionCallError`.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

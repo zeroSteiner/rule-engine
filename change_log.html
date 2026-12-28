@@ -136,6 +136,11 @@ documented floor division semantics. This change was first released in version 5
 <a class="reference internal" href="rule_engine/errors.html#rule_engine.errors.EvaluationError" title="rule_engine.errors.EvaluationError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">EvaluationError</span></code></a>.</p></li>
 <li><p>Fixed <a class="reference internal" href="rule_engine/types.html#rule_engine.types.DataType.OBJECT.from_sqlalchemy" title="rule_engine.types.DataType.OBJECT.from_sqlalchemy"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_sqlalchemy()</span></code></a> raising a <a class="reference external" href="https://docs.python.org/3.14/builtins/exceptions.html#ValueError" title="(in Python v3.14)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ValueError</span></code></a> for models with a
 <code class="docutils literal notranslate"><span class="pre">JSON</span></code> column when SQLAlchemy 2.1 is used.</p></li>
+<li><p>Additions, subtractions, negations and ordered comparisons without a result, such as <code class="docutils literal notranslate"><span class="pre">inf</span> <span class="pre">-</span> <span class="pre">inf</span></code>, <code class="docutils literal notranslate"><span class="pre">nan</span> <span class="pre">&lt;</span> <span class="pre">1</span></code> and
+dates or times that are out of range, now raise an <a class="reference internal" href="rule_engine/errors.html#rule_engine.errors.ArithmeticError" title="rule_engine.errors.ArithmeticError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ArithmeticError</span></code></a>, like the other
+arithmetic operators. Ordered comparisons of values without an order, such as <code class="docutils literal notranslate"><span class="pre">MAPPING</span></code> values, now raise an
+<a class="reference internal" href="rule_engine/errors.html#rule_engine.errors.EvaluationError" title="rule_engine.errors.EvaluationError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">EvaluationError</span></code></a> when the types of the symbols are not known beforehand. Previously,
+Python’s own exceptions were raised.</p></li>
 </ul>
 </section>
 <section id="version-5-2-0">

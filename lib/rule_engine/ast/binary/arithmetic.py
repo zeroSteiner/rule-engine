@@ -170,7 +170,7 @@ class ArithmeticExpression(BinaryExpressionBase):
         try:
             result = op(left_value, right_value)
         except ZeroDivisionError:
-            raise errors.ArithmeticError('arithmetic error: division by zero') from None
+            raise errors.ArithmeticError('division by zero') from None
         except ArithmeticError:
             raise _undefined_result_error(self.type) from None
         return result

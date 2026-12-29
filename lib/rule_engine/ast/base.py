@@ -49,7 +49,7 @@ _ARITHMETIC_OPERATORS = {
 def _undefined_result_error(type_: str) -> errors.ArithmeticError:
     """Create the error for an operation of the grammar type *type_* whose operands are valid but have no result."""
     symbol = _ARITHMETIC_OPERATORS.get(type_, type_)
-    return errors.ArithmeticError("arithmetic error: the result of '{0}' is undefined or out of range".format(symbol))
+    return errors.ArithmeticError("the result of '{0}' is undefined or out of range".format(symbol))
 
 def _assert_is_bytes(*values: Any) -> None:
     if not all(isinstance(value, bytes) for value in values):

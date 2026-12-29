@@ -61,7 +61,7 @@ def _int_limit(int_max_digits: int) -> int:
     return 10 ** int_max_digits
 
 def _raise_int_size_error(int_max_digits: int) -> NoReturn:
-    raise errors.ArithmeticError("arithmetic error: integer exceeds the limit ({0} digits)".format(int_max_digits))
+    raise errors.ArithmeticError("integer exceeds the limit ({0} digits)".format(int_max_digits))
 
 def _assert_int_size(value: int, int_max_digits: int | None = None) -> None:
     # converting an int to a Decimal takes time that grows quadratically with its size, so large values are rejected

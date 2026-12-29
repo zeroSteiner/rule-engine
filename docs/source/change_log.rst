@@ -27,6 +27,9 @@ Version 5.3.0
 * The ``to_int`` and ``to_flt`` attributes of ``STRING`` values now keep the exact value of strings with a fraction or
   exponent, as ``FLOAT`` literals do. Previously, they were rounded to the precision of a binary float, so
   ``"9007199254740993.0".to_int`` was ``9007199254740992`` and ``"1e400".to_flt`` was ``inf``.
+* ``TIMEDELTA`` literals that are too large, such as ``t"P1000000000D"``, now raise an
+  :py:exc:`~rule_engine.errors.ArithmeticError`, so :py:meth:`~rule_engine.engine.Rule.is_valid` returns ``False`` for
+  them. Previously, Python's :py:exc:`OverflowError` was raised.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

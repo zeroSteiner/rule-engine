@@ -88,16 +88,16 @@ def _apply_timezone(value: Any, timezone: datetime.tzinfo) -> Any:
         # coerce_value doesn't convert the members of a SET, so they can still be dates
         return datetime.datetime(value.year, value.month, value.day, tzinfo=timezone)
     if isinstance(value, dict):
-        return collections.OrderedDict((_apply_timezone_hashable(k, timezone), _apply_timezone(v, timezone)) for k, v in value.items())
+        return collections.OrderedDict((_apply_timezone_member(k, timezone), _apply_timezone_member(v, timezone)) for k, v in value.items())
     if isinstance(value, set):
-        return {_apply_timezone_hashable(member, timezone) for member in value}
-    return tuple(_apply_timezone(member, timezone) for member in value)
+        return {_apply_timezone_member(member, timezone) for member in value}
+    return tuple(_apply_timezone_member(member, timezone) for member in value)
 
-def _apply_timezone_hashable(value: Any, timezone: datetime.tzinfo) -> Any:
-    # hashing a DATETIME needs its UTC offset, which some timezones can't calculate for every value (e.g. datetime.min), so
-    # keep the value without a timezone in that case
+def _apply_timezone_member(value: Any, timezone: datetime.tzinfo) -> Any:
+    # hashing a DATETIME and comparing it to one with a different timezone need its UTC offset, which some timezones can't
+    # calculate for every value (e.g. datetime.min), so keep the member without a timezone in that case
     new_value = _apply_timezone(value, timezone)
-    if new_value is not value:
+    if new_value is not value and isinstance(value, datetime.date):
         try:
             hash(new_value)
         except (OSError, OverflowError, ValueError):

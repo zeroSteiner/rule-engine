@@ -1002,7 +1002,7 @@ class EngineDatetimeRuleTests(unittest.TestCase):
             def dst(self, _):
                 return None
         dates = {datetime.datetime(2022, 6, day) for day in range(1, 11)}
-        thing = {'dates': dates, 'days': [datetime.datetime(2022, 6, 1)] * 20, 'other': {'dates': dates}}
+        thing = {'dates': dates, 'days': list(range(20)), 'other': {'dates': dates}}
         # the timezone is only used by the hashes, so its calls show how often the members are loaded
         timezone = Timezone()
         context = engine.Context(default_timezone=timezone)
@@ -1072,6 +1072,20 @@ class EngineDatetimeRuleTests(unittest.TestCase):
                 with self.subTest(container=container):
                     thing = {'container': container, 'date': date}
                     self.assertTrue(engine.Rule('date in container.to_set', context=context).matches(thing))
+            # comparing values with different timezones needs their offsets too
+            utc = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+            for rule, thing, result in (
+                    ('d in c', {'d': utc, 'c': [value, utc]}, True),
+                    ('d in c', {'d': utc, 'c': [value]}, False),
+                    ('d in c', {'d': utc, 'c': [datetime.date.min, utc]}, True),
+                    ('a == b', {'a': [value], 'b': [utc]}, False),
+                    ('a != b', {'a': [value], 'b': [utc]}, True),
+                    ('a == b', {'a': {'key': value}, 'b': {'key': utc}}, False),
+                    ('a == b', {'a': [[value]], 'b': [[utc]]}, False),
+                    ('a == b', {'a': [value, date], 'b': [value, date]}, True),
+            ):
+                with self.subTest(rule=rule, thing=thing):
+                    self.assertIs(engine.Rule(rule, context=context).evaluate(thing), result)
 
     def test_timedelta_out_of_range(self):
         for text in ('t"P1000000000D"', 't"P999999999DT24H"', 't"PT' + '9' * 400 + 'S"'):

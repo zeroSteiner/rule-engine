@@ -200,6 +200,7 @@
 
 <span class="sd">    :param str string: The string to parse.</span>
 <span class="sd">    :rtype: datetime.timedelta</span>
+<span class="sd">    :raises ~rule_engine.errors.ArithmeticError: The time period is too large for a :py:class:`datetime.timedelta`.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="n">string</span> <span class="o">==</span> <span class="s2">&quot;P&quot;</span><span class="p">:</span>
         <span class="k">raise</span> <span class="n">errors</span><span class="o">.</span><span class="n">TimedeltaSyntaxError</span><span class="p">(</span><span class="s1">&#39;empty timedelta string&#39;</span><span class="p">,</span> <span class="n">string</span><span class="p">)</span>
@@ -213,13 +214,16 @@
             <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="n">match</span><span class="o">.</span><span class="n">groupdict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
     <span class="p">}</span>
 
-    <span class="k">return</span> <span class="n">datetime</span><span class="o">.</span><span class="n">timedelta</span><span class="p">(</span>
-            <span class="n">weeks</span><span class="o">=</span><span class="n">groups</span><span class="p">[</span><span class="s1">&#39;weeks&#39;</span><span class="p">],</span>
-            <span class="n">days</span><span class="o">=</span><span class="n">groups</span><span class="p">[</span><span class="s1">&#39;days&#39;</span><span class="p">],</span>
-            <span class="n">hours</span><span class="o">=</span><span class="n">groups</span><span class="p">[</span><span class="s1">&#39;hours&#39;</span><span class="p">],</span>
-            <span class="n">minutes</span><span class="o">=</span><span class="n">groups</span><span class="p">[</span><span class="s1">&#39;minutes&#39;</span><span class="p">],</span>
-            <span class="n">seconds</span><span class="o">=</span><span class="n">groups</span><span class="p">[</span><span class="s1">&#39;seconds&#39;</span><span class="p">],</span>
-    <span class="p">)</span></div>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">datetime</span><span class="o">.</span><span class="n">timedelta</span><span class="p">(</span>
+                <span class="n">weeks</span><span class="o">=</span><span class="n">groups</span><span class="p">[</span><span class="s1">&#39;weeks&#39;</span><span class="p">],</span>
+                <span class="n">days</span><span class="o">=</span><span class="n">groups</span><span class="p">[</span><span class="s1">&#39;days&#39;</span><span class="p">],</span>
+                <span class="n">hours</span><span class="o">=</span><span class="n">groups</span><span class="p">[</span><span class="s1">&#39;hours&#39;</span><span class="p">],</span>
+                <span class="n">minutes</span><span class="o">=</span><span class="n">groups</span><span class="p">[</span><span class="s1">&#39;minutes&#39;</span><span class="p">],</span>
+                <span class="n">seconds</span><span class="o">=</span><span class="n">groups</span><span class="p">[</span><span class="s1">&#39;seconds&#39;</span><span class="p">],</span>
+        <span class="p">)</span>
+    <span class="k">except</span> <span class="ne">OverflowError</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">errors</span><span class="o">.</span><span class="n">ArithmeticError</span><span class="p">(</span><span class="s1">&#39;timedelta is out of range&#39;</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span></div>
 
 </pre></div>
 

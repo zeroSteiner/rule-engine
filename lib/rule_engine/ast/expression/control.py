@@ -48,6 +48,7 @@ from ..base import (
         _is_reduced,
         _propagate_nullable,
         _resolve_type,
+        _undefined_result_error,
 )
 from ..literal import BooleanExpression, FloatExpression, TimedeltaExpression
 
@@ -232,7 +233,10 @@ class UnaryExpression(ExpressionBase):
         right = self.right.evaluate(thing)
         if not is_numeric(right) and not isinstance(right, datetime.timedelta):
             raise errors.EvaluationError('data type mismatch (not a numeric or timedelta value)')
-        return op(right)
+        try:
+            return op(right)
+        except ArithmeticError:  # e.g. a timedelta that is out of range
+            raise _undefined_result_error(self.type) from None
 
     _op_uminus = functools.partialmethod(__op_arithmetic, operator.neg)
 

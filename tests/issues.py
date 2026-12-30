@@ -153,6 +153,13 @@ class GitHubIssueTests(unittest.TestCase):
                     engine.Rule(expression).evaluate({'m': mapping})
 
         self.assertIsNone(engine.Rule('m&[true]').evaluate({'m': {1: 'number'}}))
+        self.assertFalse(engine.Rule('true in m').evaluate({'m': {1: 'number'}}))
+        self.assertFalse(engine.Rule('[true,] in m').evaluate({'m': {(1,): 'number'}}))
+        self.assertTrue(engine.Rule('[true,] in m').evaluate({'m': {(True,): 'boolean'}}))
+        self.assertFalse(engine.Rule('true in m').evaluate({'m': {1.0: 'float'}}))
+        self.assertTrue(engine.Rule('1 in m').evaluate({'m': {1.0: 'float'}}))
+        self.assertTrue(engine.Rule('1 in m').evaluate({'m': {decimal.Decimal(1): 'decimal'}}))
+        self.assertTrue(engine.Rule('true in [1]').evaluate({}))
         self.assertEqual(engine.Rule('m[1]').evaluate({'m': {1.0: 'float'}}), 'float')
         self.assertEqual(engine.Rule('m[1]').evaluate({'m': {decimal.Decimal(1): 'decimal'}}), 'decimal')
         self.assertEqual(engine.Rule('m[true]').evaluate({'m': {True: 'boolean'}}), 'boolean')

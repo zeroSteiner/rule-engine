@@ -883,6 +883,14 @@ class EngineRuleTests(unittest.TestCase):
                 with self.subTest(value=value, text=text):
                     self.assertEqual(engine.Rule(text).evaluate(thing), decimal.Decimal(value))
 
+    def test_engine_rule_string_to_flt_precision(self):
+        for value in ('0.1234567890123456789', '-12345678901234567.89', '1234567890123456789012345678901.5', '1e400'):
+            with self.subTest(value=value):
+                result = engine.Rule('value.to_flt').evaluate({'value': value})
+                self.assertEqual(result, decimal.Decimal(value))
+        self.assertTrue(engine.Rule('value.to_flt == 12345678901234567.89').matches({'value': '12345678901234567.89'}))
+        self.assertEqual(engine.Rule('value.to_int').evaluate({'value': '9007199254740993.0'}), 9007199254740993)
+
     def test_engine_rule_parse_float_invalid_prefixed_no_warnings(self):
         rule = engine.Rule('$parse_float(value)')
         with warnings.catch_warnings(record=True) as caught:
@@ -951,6 +959,13 @@ class EngineDatetimeRuleTests(unittest.TestCase):
     def test_subtract_timedelta_from_datetime(self):
         rule = engine.Rule("d'2022-06-12' - t'P1D' == d'2022-06-11'")
         self.assertTrue(rule.evaluate({}))
+
+    def test_timedelta_out_of_range(self):
+        for text in ('t"P1000000000D"', 't"P999999999DT24H"', 't"PT' + '9' * 400 + 'S"'):
+            with self.subTest(text=text):
+                self.assertFalse(engine.Rule.is_valid(text))
+                with self.assertRaises(errors.ArithmeticError):
+                    engine.Rule(text)
 
 class ContextSerializationTests(unittest.TestCase):
     def test_context_pickle_default(self):

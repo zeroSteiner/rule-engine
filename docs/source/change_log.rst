@@ -30,6 +30,9 @@ Version 5.3.0
 * ``TIMEDELTA`` literals that are too large, such as ``t"P1000000000D"``, now raise an
   :py:exc:`~rule_engine.errors.ArithmeticError`, so :py:meth:`~rule_engine.engine.Rule.is_valid` returns ``False`` for
   them. Previously, Python's :py:exc:`OverflowError` was raised.
+* The ``zone_name`` attribute of ``DATETIME`` values with a UTC offset other than zero, such as
+  ``d"2020-01-01T00:00+02:00"``, is now the offset, e.g. ``"UTC+02:00"``. Previously, an
+  :py:exc:`~rule_engine.errors.AttributeTypeError` was raised.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

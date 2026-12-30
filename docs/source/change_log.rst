@@ -29,7 +29,8 @@ Version 5.3.0
   ``"9007199254740993.0".to_int`` was ``9007199254740992`` and ``"1e400".to_flt`` was ``inf``.
 * ``TIMEDELTA`` literals that are too large, such as ``t"P1000000000D"``, now raise an
   :py:exc:`~rule_engine.errors.ArithmeticError`, so :py:meth:`~rule_engine.engine.Rule.is_valid` returns ``False`` for
-  them. Previously, Python's :py:exc:`OverflowError` was raised.
+  them. Previously, Python's :py:exc:`OverflowError` was raised. The same applies to ``DATETIME`` literals after
+  the year 9999, such as ``d"9999-12-31T24:00"``.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

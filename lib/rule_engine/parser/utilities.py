@@ -64,6 +64,8 @@ def parse_datetime(string: str, default_timezone: datetime.tzinfo) -> datetime.d
         dt = dateutil.parser.isoparse(string)
     except ValueError:
         raise errors.DatetimeSyntaxError('invalid datetime literal', string) from None
+    except OverflowError:
+        raise errors.ArithmeticError('datetime is out of range') from None
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=default_timezone)
     return dt

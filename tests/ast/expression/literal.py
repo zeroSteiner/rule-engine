@@ -171,13 +171,25 @@ class LiteralExpressionTests(unittest.TestCase):
                     self.assertEqual(member, expected_value)
 
     def test_ast_expression_literal_set_symbol_members(self):
-        for text, expected_type in (('{number, flag}', decimal.Decimal), ('{flag, number}', bool)):
+        cases = (
+                ('{number, flag}', ('number', 'flag'), decimal.Decimal),
+                ('{flag, number}', ('flag', 'number'), bool),
+        )
+        for text, names, expected_type in cases:
             with self.subTest(text=text):
                 rule = engine.Rule(text)
+                expression = rule.statement.expression
+                # Verify source order even when an unordered AST happens to evaluate correctly.
+                self.assertIsInstance(expression, ast.SetExpression)
+                self.assertIsInstance(expression.value, (tuple, list))
+                self.assertEqual(tuple(member.name for member in expression.value), names)
                 for thing in ({'number': 1, 'flag': True}, {'number': 0, 'flag': False}):
                     result = rule.evaluate(thing)
+                    self.assertIs(type(result), set)
                     self.assertEqual(len(result), 1)
-                    self.assertIs(type(next(iter(result))), expected_type)
+                    member = next(iter(result))
+                    self.assertIs(type(member), expected_type)
+                    self.assertEqual(member, thing[names[0]])
 
     def test_ast_expression_literal_set_distinct_members(self):
         result = engine.Rule("{1, true, false, 'different', 2, 2}").evaluate({})

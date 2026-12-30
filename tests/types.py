@@ -42,6 +42,7 @@ import typing
 import unittest
 import unittest.mock
 
+import rule_engine.engine as engine
 import rule_engine.errors as errors
 import rule_engine.types as types
 import rule_engine.types.coercion as coercion
@@ -138,6 +139,20 @@ class CoercionTests(unittest.TestCase):
                     frozenset([decimal.Decimal('0.3')])
                 }
         )
+
+    def test_coerce_set_members_unhashable_after_conversion(self):
+        class HashableDict(dict):
+            def __hash__(self):
+                return hash(frozenset(self.items()))
+
+        class HashableSet(set):
+            def __hash__(self):
+                return hash(frozenset(self))
+
+        for member in (HashableDict(a=1), HashableSet([1]), (0.1, HashableDict(a=1)), frozenset([HashableDict(a=1)])):
+            with self.subTest(member=member):
+                self.assertEqual(types.coerce_value({1, member}), {decimal.Decimal(1), member})
+                self.assertTrue(engine.Rule('v in s').matches({'v': 1, 's': {1, member}}))
 
     def test_coerce_int_max_digits_large_limit(self):
         # 10 ** int_max_digits is slow to calculate for large limits, so it's only used when the bit length isn't enough

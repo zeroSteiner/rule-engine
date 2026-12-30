@@ -106,6 +106,14 @@ def _to_decimal(value: Any, int_max_digits: int | None = None) -> decimal.Decima
         return decimal.Decimal(value)
     return decimal.Decimal(repr(value))
 
+def _coerce_set_member(value: Any, int_max_digits: int) -> Any:
+    coerced = coerce_value(value, verify_type=False, int_max_digits=int_max_digits)
+    try:
+        hash(coerced)
+    except TypeError:
+        return value  # e.g. a hashable subclass of dict, which would be converted to an unhashable type
+    return coerced
+
 def coerce_value(value: Any, verify_type: bool = True, *, int_max_digits: int | None = None) -> Any:
     """
     Take a native Python *value* and convert it to a value of a data type which can be represented by a Rule Engine
@@ -149,7 +157,7 @@ def coerce_value(value: Any, verify_type: bool = True, *, int_max_digits: int | 
     # SET
     elif isinstance(value, (frozenset, set)):
         int_max_digits = _get_int_max_digits(int_max_digits)
-        members = (coerce_value(v, verify_type=False, int_max_digits=int_max_digits) for v in value)
+        members = (_coerce_set_member(v, int_max_digits) for v in value)
         value = set(members) if isinstance(value, set) else frozenset(members)
     if verify_type:
         DataType.from_value(value)  # use this to raise a TypeError, if the type is incompatible

@@ -17,9 +17,24 @@ Version 5.3.0
 * The ``to_int`` and ``to_flt`` attributes of ``STRING`` values now accept negative numbers, e.g. ``"-10".to_int`` is
   ``-10``. Previously, ``to_flt`` returned ``nan`` and ``to_int`` raised an
   :py:exc:`~rule_engine.errors.EvaluationError`.
+* Fixed :py:meth:`~rule_engine.types.DataType.OBJECT.from_sqlalchemy` raising a :py:exc:`ValueError` for models with a
+  ``JSON`` column when SQLAlchemy 2.1 is used.
+* Additions, subtractions, negations and ordered comparisons without a result, such as ``inf - inf``, ``nan < 1`` and
+  dates or times that are out of range, now raise an :py:exc:`~rule_engine.errors.ArithmeticError`, like the other
+  arithmetic operators. Ordered comparisons of values without an order, such as ``MAPPING`` values, now raise an
+  :py:exc:`~rule_engine.errors.EvaluationError` when the types of the symbols are not known beforehand. Previously,
+  Python's own exceptions were raised.
+* The ``to_int`` and ``to_flt`` attributes of ``STRING`` values now keep the exact value of strings with a fraction or
+  exponent, as ``FLOAT`` literals do. Previously, they were rounded to the precision of a binary float, so
+  ``"9007199254740993.0".to_int`` was ``9007199254740992`` and ``"1e400".to_flt`` was ``inf``.
+* ``TIMEDELTA`` literals that are too large, such as ``t"P1000000000D"``, now raise an
+  :py:exc:`~rule_engine.errors.ArithmeticError`, so :py:meth:`~rule_engine.engine.Rule.is_valid` returns ``False`` for
+  them. Previously, Python's :py:exc:`OverflowError` was raised.
 * The members of Python :py:class:`set` values are now converted like those of other compound values. Previously, a
   ``float`` member was not equal to the same ``FLOAT`` value, so ``0.1 in {0.1, 0.2}`` was false if the set was provided
-  by the thing.
+  by the thing. Sets that a rule returns or passes to a custom function now contain the converted members, e.g.
+  :py:class:`~decimal.Decimal` instead of ``int`` and ``float``, and :py:class:`~datetime.datetime` instead of
+  :py:class:`~datetime.date`. Members which could not be hashed after their conversion are not converted.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

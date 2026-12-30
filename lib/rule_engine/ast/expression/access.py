@@ -49,6 +49,7 @@ from ..base import (
         _resolve_type,
 )
 from ..literal import BooleanExpression, NullExpression
+from ..binary.comparison import _set_member_key, _values_equal
 
 if TYPE_CHECKING:
     from ...engine.context import Context
@@ -92,6 +93,13 @@ class ContainsExpression(ExpressionBase):
         if container_value_type == DataType.BYTES or container_value_type == DataType.STRING:
             if DataType.from_value(member_value) != container_value_type:
                 raise errors.EvaluationError('data type mismatch')
+        elif isinstance(container_value, (dict, frozenset, set, tuple)):
+            # compare the members by type like the == operator, so that true is not in [1]
+            if member_value not in container_value:
+                return False
+            if isinstance(container_value, tuple):
+                return any(_values_equal(member_value, value) for value in container_value)
+            return _set_member_key(member_value) in set(_set_member_key(value) for value in container_value)
         return bool(member_value in container_value)
 
     def reduce(self) -> ExpressionBase:

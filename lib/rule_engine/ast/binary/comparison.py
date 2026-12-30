@@ -43,8 +43,21 @@ from ..base import _assert_not_nullable, _undefined_result_error
 from ..literal import StringExpression
 from .base import BinaryExpressionBase
 
+_BOOLEAN = object()
+
+def _set_member_key(value: Any) -> Any:
+    # the members of sets from Python are not converted, so an int has to stay equal to the same FLOAT value and only
+    # the BOOLEAN members are marked to keep them apart from 1 and 0 which hash the same
+    if isinstance(value, bool):
+        return (_BOOLEAN, value)
+    if isinstance(value, tuple):
+        return tuple(_set_member_key(member) for member in value)
+    if isinstance(value, frozenset):
+        return frozenset(_set_member_key(member) for member in value)
+    return value
+
 def _values_equal(left_value: Any, right_value: Any) -> bool:
-    # values of different types are never equal, this is applied to the members of arrays as well so that
+    # values of different types are never equal, this is applied to the members of compound values as well so that
     # [true] == [1] is the same as true == 1
     if type(left_value) is not type(right_value):
         return False
@@ -52,6 +65,15 @@ def _values_equal(left_value: Any, right_value: Any) -> bool:
         if len(left_value) != len(right_value):
             return False
         return all(_values_equal(left, right) for left, right in zip(left_value, right_value))
+    if isinstance(left_value, dict):
+        if len(left_value) != len(right_value):
+            return False
+        return all(
+                _values_equal(left_key, right_key) and _values_equal(left, right)
+                for (left_key, left), (right_key, right) in zip(left_value.items(), right_value.items())
+        )
+    if isinstance(left_value, (frozenset, set)):
+        return _set_member_key(frozenset(left_value)) == _set_member_key(frozenset(right_value))
     return bool(operator.eq(left_value, right_value))
 
 class LogicExpression(BinaryExpressionBase):

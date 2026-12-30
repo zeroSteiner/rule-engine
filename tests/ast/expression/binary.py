@@ -528,6 +528,65 @@ class ComparisonExpressionTests(BinaryExpressionTestsBase):
             self.assertExpressionTests('eq', left, left, True)
             self.assertExpressionTests('ne', left, left, False)
 
+    def test_ast_expression_left_operator_right_comparison_compound_lengths(self):
+        for text in ('[1] == [1, 1]', '[1, 1] == [1]', '[] == [null]', '[[1]] == [[1, 2]]', '[null] == [0]', '[0] == [null]'):
+            with self.subTest(text=text):
+                self.assertFalse(engine.Rule(text).evaluate(None))
+                self.assertTrue(engine.Rule(text.replace('==', '!=')).evaluate(None))
+
+    def test_ast_expression_left_operator_right_comparison_set_member_types(self):
+        for text in (
+            '{true} == {1}',
+            '{false} == {0}',
+            '{1, false} == {1, 0}',
+            '{[true]} == {[1]}',
+            '{[[true], 2]} == {[[1], 2]}',
+            '[{true}] == [{1}]',
+            '{"a": {true}} == {"a": {1}}'
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(engine.Rule(text).evaluate(None))
+                self.assertTrue(engine.Rule(text.replace('==', '!=')).evaluate(None))
+        for text in ('{true} == {true}', '{1, false} == {false, 1}', '{[true]} == {[true]}', '{1, 2} == {2, 1}'):
+            with self.subTest(text=text):
+                self.assertTrue(engine.Rule(text).evaluate(None))
+                self.assertFalse(engine.Rule(text.replace('==', '!=')).evaluate(None))
+
+    def test_ast_expression_left_operator_right_comparison_set_symbol_members(self):
+        # the members of sets from Python are not converted, an int member is still equal to the same FLOAT value
+        thing = {'ints': {1, 2}, 'bools': {True}, 'nested': {(1, 2), frozenset((3,))}, 'nested_bools': {frozenset((True,))}}
+        for text in ('ints == {1, 2}', '{2, 1} == ints', '[ints] == [{1, 2}]', 'bools == {true}', 'nested == nested'):
+            with self.subTest(text=text):
+                self.assertTrue(engine.Rule(text).evaluate(thing))
+                self.assertFalse(engine.Rule(text.replace('==', '!=')).evaluate(thing))
+        for text in ('ints == {1, 3}', 'ints == {1}', 'bools == {1}', '{1} == bools', 'nested_bools == nested_ints'):
+            with self.subTest(text=text):
+                self.assertFalse(engine.Rule(text).evaluate(dict(thing, nested_ints={frozenset((1,))})))
+                self.assertTrue(engine.Rule(text.replace('==', '!=')).evaluate(dict(thing, nested_ints={frozenset((1,))})))
+
+    def test_ast_expression_left_operator_right_comparison_mapping_member_types(self):
+        for text in (
+            '{"a": true} == {"a": 1}',
+            '{"a": 0} == {"a": false}',
+            '{true: "a"} == {1: "a"}',
+            '{[true]: "a"} == {[1]: "a"}',
+            '{"a": [true]} == {"a": [1]}',
+            '{"a": {"b": true}} == {"a": {"b": 1}}',
+            '[{"a": true}] == [{"a": 1}]',
+            '{"a": 1} == {"a": 1, "b": 2}',
+            '{"a": null} == {"a": 0}'
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(engine.Rule(text).evaluate(None))
+                self.assertTrue(engine.Rule(text.replace('==', '!=')).evaluate(None))
+        for text in ('{"a": true} == {"a": true}', '{true: "a"} == {true: "a"}', '{"a": {"b": [1]}} == {"a": {"b": [1]}}'):
+            with self.subTest(text=text):
+                self.assertTrue(engine.Rule(text).evaluate(None))
+                self.assertFalse(engine.Rule(text.replace('==', '!=')).evaluate(None))
+        thing = {'left': {'a': 1, 'b': {2}}, 'right': {'a': True, 'b': {2}}}
+        self.assertTrue(engine.Rule('left == {"a": 1, "b": {2}}').evaluate(thing))
+        self.assertFalse(engine.Rule('left == right').evaluate(thing))
+
     def test_ast_expression_left_operator_right_comparison_unordered(self):
         # the types of the symbols are not known until the rule is evaluated
         for operator_ in ('<', '<=', '>', '>='):

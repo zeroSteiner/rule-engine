@@ -17,6 +17,9 @@ Version 5.3.0
 * The ``to_int`` and ``to_flt`` attributes of ``STRING`` values now accept negative numbers, e.g. ``"-10".to_int`` is
   ``-10``. Previously, ``to_flt`` returned ``nan`` and ``to_int`` raised an
   :py:exc:`~rule_engine.errors.EvaluationError`.
+* The ``in`` operator now returns ``false`` when checking whether a ``MAPPING`` value, or an ``ARRAY`` containing one, is
+  a member of a ``SET`` or a key of a ``MAPPING``, as it already did for ``ARRAY`` containers. Previously, Python's
+  :py:exc:`TypeError` was raised because the value can't be hashed.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

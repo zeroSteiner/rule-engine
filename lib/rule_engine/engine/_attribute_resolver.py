@@ -248,7 +248,11 @@ class _AttributeResolver(object):
 
     @attribute('zone_name', types.DataType.DATETIME, result_type=types.DataType.STRING)
     def datetime_zone_name(self, value: datetime.datetime) -> str | None:
-        return value.tzname()
+        name = value.tzname()
+        if name is None and (offset := value.utcoffset()) is not None:
+            # the timezone only has an offset, e.g. d"2020-01-01T00:00+02:00", so use the name from datetime.timezone
+            name = datetime.timezone(offset).tzname(None)
+        return name
 
     @attribute('ceiling', types.DataType.FLOAT, result_type=types.DataType.FLOAT, needs_context=True)
     def float_ceiling(self, value: decimal.Decimal, *, context: 'Context') -> decimal.Decimal | int:

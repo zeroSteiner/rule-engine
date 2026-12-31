@@ -357,6 +357,8 @@ class ParserLiteralTests(ParserTestsBase):
         self.assertLiteralStatementEvalEqual('d"2019-09-11T20:46:57.506406+00:00".weekday', 'Wednesday')
         self.assertLiteralStatementEvalEqual('d"2019-09-11T20:46:57.506406+00:00".year', decimal.Decimal('2019'))
         self.assertLiteralStatementEvalEqual('d"2019-09-11T20:46:57.506406+00:00".zone_name', 'UTC')
+        self.assertLiteralStatementEvalEqual('d"2019-09-11T20:46:57.506406+02:00".zone_name', 'UTC+02:00')
+        self.assertLiteralStatementEvalEqual('d"2019-09-11T20:46:57.506406-03:30".zone_name', 'UTC-03:30')
 
     def test_parse_datetime_syntax_errors(self):
         try:

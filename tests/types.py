@@ -42,6 +42,7 @@ import typing
 import unittest
 import unittest.mock
 
+import rule_engine.engine as engine
 import rule_engine.errors as errors
 import rule_engine.types as types
 import rule_engine.types.coercion as coercion
@@ -119,13 +120,39 @@ class CoercionTests(unittest.TestCase):
         self.assertEqual(types.coerce_value(decimal.Decimal('1e300'), int_max_digits=20), decimal.Decimal('1e300'))
 
     def test_coerce_int_max_digits_set(self):
-        # SET members aren't converted, their size is only checked
         value = {1, 'one', (2, frozenset([3]))}
-        self.assertIs(types.coerce_value(value, int_max_digits=1), value)
+        self.assertEqual(types.coerce_value(value, int_max_digits=1), value)
         for value in ({10 ** 20}, {(1, (10 ** 20,))}, {frozenset([-10 ** 20])}):
             with self.subTest(value=value), self.assertRaises(errors.ArithmeticError):
                 types.coerce_value(value, int_max_digits=20)
         self.assertEqual(types.coerce_value({10 ** 20}, int_max_digits=0), {10 ** 20})
+
+    def test_coerce_set_members(self):
+        value = {1, 0.1, 'one', (2, 0.2), frozenset([0.3])}
+        self.assertEqual(
+                types.coerce_value(value, verify_type=False),
+                {
+                    decimal.Decimal(1),
+                    decimal.Decimal('0.1'),
+                    'one',
+                    (decimal.Decimal(2), decimal.Decimal('0.2')),
+                    frozenset([decimal.Decimal('0.3')])
+                }
+        )
+
+    def test_coerce_set_members_unhashable_after_conversion(self):
+        class HashableDict(dict):
+            def __hash__(self):
+                return hash(frozenset(self.items()))
+
+        class HashableSet(set):
+            def __hash__(self):
+                return hash(frozenset(self))
+
+        for member in (HashableDict(a=1), HashableSet([1]), (0.1, HashableDict(a=1)), frozenset([HashableDict(a=1)])):
+            with self.subTest(member=member):
+                self.assertEqual(types.coerce_value({1, member}), {decimal.Decimal(1), member})
+                self.assertTrue(engine.Rule('v in s').matches({'v': 1, 's': {1, member}}))
 
     def test_coerce_int_max_digits_large_limit(self):
         # 10 ** int_max_digits is slow to calculate for large limits, so it's only used when the bit length isn't enough

@@ -30,6 +30,11 @@ Version 5.3.0
 * ``TIMEDELTA`` literals that are too large, such as ``t"P1000000000D"``, now raise an
   :py:exc:`~rule_engine.errors.ArithmeticError`, so :py:meth:`~rule_engine.engine.Rule.is_valid` returns ``False`` for
   them. Previously, Python's :py:exc:`OverflowError` was raised.
+* The members of Python :py:class:`set` values are now converted like those of other compound values. Previously, a
+  ``float`` member was not equal to the same ``FLOAT`` value, so ``0.1 in {0.1, 0.2}`` was false if the set was provided
+  by the thing. Sets that a rule returns or passes to a custom function now contain the converted members, e.g.
+  :py:class:`~decimal.Decimal` instead of ``int`` and ``float``, and :py:class:`~datetime.datetime` instead of
+  :py:class:`~datetime.date`. Members which could not be hashed after their conversion are not converted.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

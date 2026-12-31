@@ -140,6 +140,64 @@ class LiteralExpressionTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             ast.NullExpression(self.context, False)
 
+    def test_ast_expression_literal_set_preserves_member_order(self):
+        # The AST must retain source order independently of object hashes.
+        rule = engine.Rule('{1, true, 1, false, 0}')
+        expression = rule.statement.expression
+        self.assertIsInstance(expression, ast.SetExpression)
+        self.assertIsInstance(expression.value, (tuple, list))
+        self.assertEqual(
+                tuple(type(member) for member in expression.value),
+                (ast.FloatExpression, ast.BooleanExpression, ast.FloatExpression,
+                 ast.BooleanExpression, ast.FloatExpression)
+        )
+
+    def test_ast_expression_literal_set_equal_members(self):
+        cases = (
+                ('{1, true, 1}', decimal.Decimal, 1),
+                ('{true, 1, true}', bool, True),
+                ('{0, false, 0}', decimal.Decimal, 0),
+                ('{false, 0, false}', bool, False),
+        )
+        for text, expected_type, expected_value in cases:
+            with self.subTest(text=text):
+                # Compare types explicitly: bool and Decimal compare equal.
+                for _ in range(8):
+                    result = engine.Rule(text).evaluate({})
+                    self.assertIs(type(result), set)
+                    self.assertEqual(len(result), 1)
+                    member = next(iter(result))
+                    self.assertIs(type(member), expected_type)
+                    self.assertEqual(member, expected_value)
+
+    def test_ast_expression_literal_set_symbol_members(self):
+        cases = (
+                ('{number, flag}', ('number', 'flag'), decimal.Decimal),
+                ('{flag, number}', ('flag', 'number'), bool),
+        )
+        for text, names, expected_type in cases:
+            with self.subTest(text=text):
+                rule = engine.Rule(text)
+                expression = rule.statement.expression
+                # Verify source order even when an unordered AST happens to evaluate correctly.
+                self.assertIsInstance(expression, ast.SetExpression)
+                self.assertIsInstance(expression.value, (tuple, list))
+                self.assertEqual(tuple(member.name for member in expression.value), names)
+                for thing in ({'number': 1, 'flag': True}, {'number': 0, 'flag': False}):
+                    result = rule.evaluate(thing)
+                    self.assertIs(type(result), set)
+                    self.assertEqual(len(result), 1)
+                    member = next(iter(result))
+                    self.assertIs(type(member), expected_type)
+                    self.assertEqual(member, thing[names[0]])
+
+    def test_ast_expression_literal_set_distinct_members(self):
+        result = engine.Rule("{1, true, false, 'different', 2, 2}").evaluate({})
+        self.assertIs(type(result), set)
+        self.assertEqual(result, {decimal.Decimal(1), False, 'different', decimal.Decimal(2)})
+        self.assertIs(type(next(member for member in result if member == 1)), decimal.Decimal)
+        self.assertIs(type(next(member for member in result if member == 0)), bool)
+
     def test_ast_expression_literal_string(self):
         self.assertLiteralTests(ast.StringExpression, '', 'non-empty')
 

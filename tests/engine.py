@@ -843,6 +843,13 @@ class EngineRuleTests(unittest.TestCase):
         with self.assertRaises(errors.EvaluationError):
             engine.Rule('b"a" < b"b"')
 
+    def test_engine_rule_constants_use_decimal_context(self):
+        # constant expressions are reduced while the rule is parsed
+        context = engine.Context(decimal_context=decimal.Context(prec=5))
+        rule_ = engine.Rule('value / 3 == 1 / 3', context=context)
+        self.assertTrue(rule_.matches({'value': 1}))
+        self.assertEqual(engine.Rule('1 / 3', context=context).evaluate({}), decimal.Decimal('0.33333'))
+
     def test_engine_rule_string_to_int_leading_zeros(self):
         rule = engine.Rule('zip.to_int >= 2100 and zip.to_int < 2200')
         self.assertTrue(rule.matches({'zip': '02134'}))

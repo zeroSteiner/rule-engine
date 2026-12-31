@@ -993,6 +993,27 @@ class EngineDatetimeRuleTests(unittest.TestCase):
                 self.assertTrue(engine.Rule('d"2022-06-11T00:00:00+01:00" in container', context=context).matches({'container': container}))
                 self.assertFalse(engine.Rule('d"2022-06-11" in container', context=context).matches({'container': container}))
 
+    def test_compound_members_hashable_subclasses(self):
+        # members which would not be hashable after their conversion are kept as they are
+        class HashableDict(dict):
+            def __hash__(self):
+                return hash(frozenset(self.items()))
+
+        class HashableSet(set):
+            def __hash__(self):
+                return hash(frozenset(self))
+
+        date = datetime.date(2022, 6, 11)
+        for member in (HashableDict(a=1), HashableSet([1]), (1, HashableDict(a=1))):
+            with self.subTest(member=member):
+                thing = {'value': 1, 'set': {1, member, date}}
+                self.assertTrue(engine.Rule('value in set').matches(thing))
+                self.assertTrue(engine.Rule('d"2022-06-11" in set').matches(thing))
+                self.assertIn(member, engine.Rule('set').evaluate(thing))
+
+        thing = {'value': 1, 'mapping': {1: 1, (1, HashableSet([1])): 2}}
+        self.assertTrue(engine.Rule('value in mapping').matches(thing))
+
     def test_compound_members_loaded_once(self):
         class Timezone(datetime.tzinfo):
             offsets = 0

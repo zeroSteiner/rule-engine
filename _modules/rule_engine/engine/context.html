@@ -316,11 +316,16 @@
 <span class="sd">    if a context is used by one or more rules that are being evaluated simultaneously in multiple threads, that the</span>
 <span class="sd">    states are kept isolated.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;assignment_scopes&#39;</span><span class="p">,</span> <span class="s1">&#39;regex_groups&#39;</span><span class="p">)</span>
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;assignment_scopes&#39;</span><span class="p">,</span> <span class="s1">&#39;loaded_values&#39;</span><span class="p">,</span> <span class="s1">&#39;regex_groups&#39;</span><span class="p">)</span>
     <span class="n">assignment_scopes</span><span class="p">:</span> <span class="s1">&#39;collections.deque[dict[str, ast.Assignment]]&#39;</span>
+    <span class="n">loaded_values</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    The original and the converted compound values, by the id of the original. This is only set while a rule is evaluated.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">regex_groups</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">assignment_scopes</span> <span class="o">=</span> <span class="n">collections</span><span class="o">.</span><span class="n">deque</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">loaded_values</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">regex_groups</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">reset</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>

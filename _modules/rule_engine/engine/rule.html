@@ -205,9 +205,16 @@
 <span class="sd">        :return: The value the rule evaluates to. Unlike the :py:meth:`.matches` method, this is not necessarily a</span>
 <span class="sd">                boolean.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">_tls</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
-        <span class="k">with</span> <span class="n">decimal</span><span class="o">.</span><span class="n">localcontext</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">decimal_context</span><span class="p">):</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">statement</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">thing</span><span class="p">)</span></div>
+        <span class="n">tls</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">_tls</span>
+        <span class="n">tls</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
+        <span class="c1"># a function can evaluate another rule with the same context, so restore the values of the outer evaluation</span>
+        <span class="n">outer_loaded_values</span> <span class="o">=</span> <span class="n">tls</span><span class="o">.</span><span class="n">loaded_values</span>
+        <span class="n">tls</span><span class="o">.</span><span class="n">loaded_values</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">decimal</span><span class="o">.</span><span class="n">localcontext</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">decimal_context</span><span class="p">):</span>
+                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">statement</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">thing</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">tls</span><span class="o">.</span><span class="n">loaded_values</span> <span class="o">=</span> <span class="n">outer_loaded_values</span></div>
 
 
 <div class="viewcode-block" id="Rule.matches">

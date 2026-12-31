@@ -54,6 +54,27 @@ from .resolution import FunctionCallExpression
 if TYPE_CHECKING:
     from ...engine.context import Context
 
+def _is_same_key_type(key: Any, item: Any) -> bool:
+    if isinstance(key, tuple) and isinstance(item, tuple):
+        return all(map(_is_same_key_type, key, item))
+    return isinstance(key, bool) == isinstance(item, bool)
+
+
+def _mapping_has_same_key_type(mapping: collections.abc.Mapping, item: Any) -> bool:
+    if isinstance(item, tuple) or item in (0, 1):
+        # Python considers true and 1 to be the same key
+        key = next((key for key in mapping if key == item), item)
+        return _is_same_key_type(key, item)
+    return True
+
+
+def _mapping_getitem(mapping: collections.abc.Mapping, item: Any) -> Any:
+    value = operator.getitem(mapping, item)
+    if not _mapping_has_same_key_type(mapping, item):
+        raise KeyError(item)
+    return value
+
+
 class ContainsExpression(ExpressionBase):
     """An expression used to test whether an item exists within a container."""
     __slots__ = ('container', 'member')
@@ -93,6 +114,8 @@ class ContainsExpression(ExpressionBase):
         if container_value_type == DataType.BYTES or container_value_type == DataType.STRING:
             if DataType.from_value(member_value) != container_value_type:
                 raise errors.EvaluationError('data type mismatch')
+        if isinstance(container_value, collections.abc.Mapping):
+            return member_value in container_value and _mapping_has_same_key_type(container_value, member_value)
         return bool(member_value in container_value)
 
     def reduce(self) -> ExpressionBase:
@@ -317,7 +340,10 @@ class GetItemExpression(ExpressionBase):
             _assert_is_integer_number(resolved_item)
             resolved_item = int(resolved_item)
         try:
-            value = operator.getitem(resolved_obj, resolved_item)
+            if isinstance(resolved_obj, collections.abc.Mapping):
+                value = _mapping_getitem(resolved_obj, resolved_item)
+            else:
+                value = operator.getitem(resolved_obj, resolved_item)
         except (IndexError, KeyError):
             if self.safe:
                 return None

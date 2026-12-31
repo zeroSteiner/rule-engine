@@ -17,6 +17,9 @@ Version 5.3.0
 * The ``to_int`` and ``to_flt`` attributes of ``STRING`` values now accept negative numbers, e.g. ``"-10".to_int`` is
   ``-10``. Previously, ``to_flt`` returned ``nan`` and ``to_int`` raised an
   :py:exc:`~rule_engine.errors.EvaluationError`.
+* Item lookups and membership checks on ``MAPPING`` values now tell ``BOOLEAN`` keys apart from number keys when the type
+  of the mapping is not known in advance, so ``m[true]`` and ``true in m`` no longer find the key ``1``. Numeric keys
+  such as ``1`` and ``1.0`` still match.
 * Fixed :py:meth:`~rule_engine.types.DataType.OBJECT.from_sqlalchemy` raising a :py:exc:`ValueError` for models with a
   ``JSON`` column when SQLAlchemy 2.1 is used.
 * Additions, subtractions, negations and ordered comparisons without a result, such as ``inf - inf``, ``nan < 1`` and

@@ -90,7 +90,7 @@ def _apply_timezone(value: Any, timezone: datetime.tzinfo) -> Any:
     if isinstance(value, dict):
         return collections.OrderedDict((_apply_timezone_member(k, timezone), _apply_timezone_member(v, timezone)) for k, v in value.items())
     if isinstance(value, set):
-        return {_apply_timezone_member(member, timezone) for member in value}
+        return {_apply_timezone_set_member(member, timezone) for member in value}
     return tuple(_apply_timezone_member(member, timezone) for member in value)
 
 def _apply_timezone_member(value: Any, timezone: datetime.tzinfo) -> Any:
@@ -102,6 +102,15 @@ def _apply_timezone_member(value: Any, timezone: datetime.tzinfo) -> Any:
             hash(new_value)
         except (OSError, OverflowError, ValueError):
             return value
+    return new_value
+
+def _apply_timezone_set_member(value: Any, timezone: datetime.tzinfo) -> Any:
+    new_value = _apply_timezone_member(value, timezone)
+    if new_value is not value:
+        try:
+            hash(new_value)
+        except TypeError:
+            return value  # e.g. a hashable subclass of dict, which would be converted to an unhashable type
     return new_value
 
 def _is_reduced(*values: Any) -> bool:

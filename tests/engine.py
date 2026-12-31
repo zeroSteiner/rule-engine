@@ -1108,6 +1108,13 @@ class EngineDatetimeRuleTests(unittest.TestCase):
                 with self.subTest(rule=rule, thing=thing):
                     self.assertIs(engine.Rule(rule, context=context).evaluate(thing), result)
 
+    def test_datetime_out_of_range(self):
+        for text in ('d"9999-12-31T24:00"', 'd"9999-W53-7"'):
+            with self.subTest(text=text):
+                self.assertFalse(engine.Rule.is_valid(text))
+                with self.assertRaises(errors.ArithmeticError):
+                    engine.Rule(text)
+
     def test_timedelta_out_of_range(self):
         for text in ('t"P1000000000D"', 't"P999999999DT24H"', 't"PT' + '9' * 400 + 'S"'):
             with self.subTest(text=text):

@@ -1011,6 +1011,9 @@ class EngineDatetimeRuleTests(unittest.TestCase):
                 self.assertTrue(engine.Rule('d"2022-06-11" in set').matches(thing))
                 self.assertIn(member, engine.Rule('set').evaluate(thing))
 
+        thing = {'value': 1, 'mapping': {1: 1, (1, HashableSet([1])): 2}}
+        self.assertTrue(engine.Rule('value in mapping').matches(thing))
+
     def test_compound_members_loaded_once(self):
         class Timezone(datetime.tzinfo):
             offsets = 0

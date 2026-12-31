@@ -88,7 +88,7 @@ def _apply_timezone(value: Any, timezone: datetime.tzinfo) -> Any:
         # coerce_value doesn't convert the members of a SET, so they can still be dates
         return datetime.datetime(value.year, value.month, value.day, tzinfo=timezone)
     if isinstance(value, dict):
-        return collections.OrderedDict((_apply_timezone_member(k, timezone), _apply_timezone_member(v, timezone)) for k, v in value.items())
+        return collections.OrderedDict((_apply_timezone_set_member(k, timezone), _apply_timezone_member(v, timezone)) for k, v in value.items())
     if isinstance(value, set):
         return {_apply_timezone_set_member(member, timezone) for member in value}
     return tuple(_apply_timezone_member(member, timezone) for member in value)

@@ -49,6 +49,7 @@ from ..base import (
         _resolve_type,
 )
 from ..literal import BooleanExpression, NullExpression
+from .resolution import FunctionCallExpression
 
 if TYPE_CHECKING:
     from ...engine.context import Context
@@ -105,6 +106,13 @@ class ContainsExpression(ExpressionBase):
         self.member.to_graphviz(digraph, *args, **kwargs)
         digraph.edge(str(id(self)), str(id(self.container)), label='container')
         digraph.edge(str(id(self)), str(id(self.member)), label='member')
+
+def _is_function_result(expression: ExpressionBase) -> bool:
+    # whether or not *expression* is a function call or a member of its result, the function can return the same object with
+    # different contents the next time
+    while isinstance(expression, (GetAttributeExpression, GetItemExpression)):
+        expression = expression.object if isinstance(expression, GetAttributeExpression) else expression.container
+    return isinstance(expression, FunctionCallExpression)
 
 class GetAttributeExpression(ExpressionBase):
     """A class representing an expression in which *name* is retrieved as an attribute of *object*."""
@@ -191,7 +199,7 @@ class GetAttributeExpression(ExpressionBase):
                             suggestion=suggest_symbol(self.name, self._object_type.attributes.keys())
                     ) from None
                 value = default_value
-            return self._new_value(value, verify_type=False)
+            return self._new_value(value, verify_type=False, reuse=not _is_function_result(self.object))
 
         attribute_error = None
         try:
@@ -199,7 +207,8 @@ class GetAttributeExpression(ExpressionBase):
         except errors.AttributeResolutionError as error:
             attribute_error = error
         else:
-            return self._new_value(value, verify_type=False)
+            # these are new objects each time, e.g. the values of a MAPPING
+            return self._new_value(value, verify_type=False, reuse=False)
 
         if isinstance(resolved_obj, collections.abc.Mapping) and not isinstance(resolved_obj, _builtins.Builtins):
             if not self.context.mapping_attribute_lookup:
@@ -218,7 +227,7 @@ class GetAttributeExpression(ExpressionBase):
                 attribute_error.suggestion = suggestion
                 raise attribute_error from None
             value = default_value
-        return self._new_value(value, verify_type=False)
+        return self._new_value(value, verify_type=False, reuse=not _is_function_result(self.object))
 
     def reduce(self) -> ExpressionBase:
         if not _is_reduced(self.object):
@@ -313,7 +322,7 @@ class GetItemExpression(ExpressionBase):
             if self.safe:
                 return None
             raise errors.LookupError(resolved_obj, resolved_item)
-        return self._new_value(value, verify_type=False)
+        return self._new_value(value, verify_type=False, reuse=not _is_function_result(self.container))
 
     def reduce(self) -> ExpressionBase:
         if DataType.is_type(self.container.result_type, DataType.MAPPING):

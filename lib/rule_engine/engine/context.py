@@ -223,11 +223,16 @@ class _ThreadLocalStorage(object):
     if a context is used by one or more rules that are being evaluated simultaneously in multiple threads, that the
     states are kept isolated.
     """
-    __slots__ = ('assignment_scopes', 'regex_groups')
+    __slots__ = ('assignment_scopes', 'loaded_values', 'regex_groups')
     assignment_scopes: 'collections.deque[dict[str, ast.Assignment]]'
+    loaded_values: dict[int, tuple[Any, Any]] | None
+    """
+    The original and the converted compound values, by the id of the original. This is only set while a rule is evaluated.
+    """
     regex_groups: tuple[str | None, ...] | None
     def __init__(self) -> None:
         self.assignment_scopes = collections.deque()
+        self.loaded_values = None
         self.regex_groups = None
 
     def reset(self) -> None:

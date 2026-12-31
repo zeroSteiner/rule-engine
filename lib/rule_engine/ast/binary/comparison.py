@@ -30,6 +30,7 @@
 #  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 
+import datetime
 import functools
 import operator
 import re
@@ -58,14 +59,25 @@ class ComparisonExpression(BinaryExpressionBase):
         right_value = self.right.evaluate(thing)
         if type(left_value) is not type(right_value):
             return False
-        return operator.eq(left_value, right_value)
+        try:
+            return operator.eq(left_value, right_value)
+        except (OSError, OverflowError, ValueError):
+            # some timezones can't calculate the offset of every DATETIME value when comparing different timezones
+            if isinstance(left_value, (datetime.datetime, dict, set, tuple)):
+                return False
+            raise
 
     def _op_ne(self, thing: Any) -> bool:
         left_value = self.left.evaluate(thing)
         right_value = self.right.evaluate(thing)
         if type(left_value) is not type(right_value):
             return True
-        return operator.ne(left_value, right_value)
+        try:
+            return operator.ne(left_value, right_value)
+        except (OSError, OverflowError, ValueError):
+            if isinstance(left_value, (datetime.datetime, dict, set, tuple)):
+                return True
+            raise
 
 class ArithmeticComparisonExpression(ComparisonExpression):
     """

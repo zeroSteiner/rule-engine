@@ -31,6 +31,7 @@
 #
 
 import collections.abc
+import datetime
 import operator
 from typing import TYPE_CHECKING, Any
 
@@ -93,7 +94,20 @@ class ContainsExpression(ExpressionBase):
         if container_value_type == DataType.BYTES or container_value_type == DataType.STRING:
             if DataType.from_value(member_value) != container_value_type:
                 raise errors.EvaluationError('data type mismatch')
-        return bool(member_value in container_value)
+        try:
+            return bool(member_value in container_value)
+        except (OSError, OverflowError, ValueError):
+            # some timezones can't calculate the offset of every DATETIME value when hashing or comparing
+            if isinstance(member_value, (datetime.datetime, dict, set, tuple)):
+                if isinstance(container_value, tuple):
+                    for item in container_value:
+                        try:
+                            if item == member_value:
+                                return True
+                        except (OSError, OverflowError, ValueError):
+                            continue
+                return False
+            raise
 
     def reduce(self) -> ExpressionBase:
         if not _is_reduced(self.container, self.member):
@@ -322,6 +336,12 @@ class GetItemExpression(ExpressionBase):
             if self.safe:
                 return None
             raise errors.LookupError(resolved_obj, resolved_item)
+        except (OSError, OverflowError, ValueError):
+            if not isinstance(resolved_item, (datetime.datetime, tuple)):
+                raise
+            if self.safe:
+                return None
+            raise errors.LookupError(resolved_obj, resolved_item) from None
         return self._new_value(value, verify_type=False, reuse=not _is_function_result(self.container))
 
     def reduce(self) -> ExpressionBase:

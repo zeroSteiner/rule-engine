@@ -1108,6 +1108,80 @@ class EngineDatetimeRuleTests(unittest.TestCase):
                 with self.subTest(rule=rule, thing=thing):
                     self.assertIs(engine.Rule(rule, context=context).evaluate(thing), result)
 
+    def test_datetime_without_utc_offset(self):
+        # mimics dateutil.tz.tzlocal() west of UTC with DST, which raises OverflowError for datetime.min
+        class _FailingMinTZ(datetime.tzinfo):
+            def _check(self, dt):
+                if dt is not None and dt.year == 1 and dt.month == 1 and dt.day == 1:
+                    raise OverflowError('date value out of range')
+            def utcoffset(self, dt):
+                self._check(dt)
+                return datetime.timedelta(hours=-5)
+            def tzname(self, dt):
+                self._check(dt)
+                return 'EST'
+            def dst(self, dt):
+                self._check(dt)
+                return datetime.timedelta(0)
+
+        context = engine.Context(default_timezone=_FailingMinTZ())
+        value = datetime.datetime.min
+        utc = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+        thing = {'d': value, 'u': utc}
+
+        for text in ('d"0001-01-01".zone_name', 'd"0001-01-01".to_epoch'):
+            with self.subTest(text=text):
+                self.assertFalse(engine.Rule.is_valid(text, context=context))
+                with self.assertRaises(errors.ArithmeticError):
+                    engine.Rule(text, context=context)
+
+        for text in ('d.zone_name', 'd.to_epoch'):
+            with self.subTest(text=text):
+                with self.assertRaises(errors.ArithmeticError):
+                    engine.Rule(text, context=context).evaluate(thing)
+
+        for text, expected in (
+                ('d"0001-01-01" == d"2020-01-01T00:00Z"', False),
+                ('d"0001-01-01" != d"2020-01-01T00:00Z"', True),
+                ('d"0001-01-01" in {d"2020-01-01"}', False),
+                ('d"0001-01-01" in [d"2020-01-01T00:00Z"]', False),
+                ('d == u', False),
+                ('d != u', True),
+                ('d == d', True),
+                ('d != d', False),
+                ('[d] == [u]', False),
+                ('[d] != [u]', True),
+                ('{"k": d} == {"k": u}', False),
+                ('{"k": d} != {"k": u}', True),
+                ('d in {u}', False),
+                ('d in [u]', False),
+                ('d in {u: 1}', False),
+                ('u in [d, u]', True),
+                ('d in [u, d]', True),
+                ('[d] in [[u], [d]]', True),
+                ('d"2020-01-01T00:00Z" in [d"0001-01-01", d"2020-01-01T00:00Z"]', True),
+                ('{d}.length == 1', True),
+                ('{d: 1}.length == 1', True),
+                ('{d: 1}&[d]', None),
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(engine.Rule.is_valid(text, context=context))
+                self.assertIs(engine.Rule(text, context=context).evaluate(thing), expected)
+
+        with self.assertRaises(errors.LookupError):
+            engine.Rule('{d: 1}[d]', context=context).evaluate(thing)
+
+        # valid dates in the same timezone continue to work normally
+        self.assertEqual(engine.Rule('d"2020-01-01".zone_name', context=context).evaluate(None), 'EST')
+        self.assertEqual(engine.Rule('d"2020-01-01" == d"2020-01-01T05:00Z"', context=context).evaluate(None), True)
+
+        # non-datetime ValueError from __eq__ must not be swallowed
+        class _BadEq(object):
+            def __eq__(self, other):
+                raise ValueError('boom')
+        with self.assertRaises(ValueError):
+            engine.Rule('a == b', context=context).evaluate({'a': _BadEq(), 'b': _BadEq()})
+
     def test_datetime_out_of_range(self):
         for text in ('d"9999-12-31T24:00"', 'd"9999-W53-7"'):
             with self.subTest(text=text):

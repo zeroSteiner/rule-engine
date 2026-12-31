@@ -38,7 +38,7 @@ from ..parser.utilities import parse_datetime, parse_float, parse_timedelta
 from ..types import DataType, coerce_value
 from ..types import _DataTypeDef
 
-from .base import ExpressionBase, LiteralExpressionBase, _is_reduced, _iterable_member_value_type
+from .base import ExpressionBase, LiteralExpressionBase, _is_reduced, _iterable_member_value_type, _to_hashable
 
 if TYPE_CHECKING:
     from ..engine.context import Context
@@ -147,7 +147,10 @@ class MappingExpression(LiteralExpressionBase):
             key_type = DataType.from_value(key)
             if key_type.is_compound and not DataType.is_type(key_type, DataType.ARRAY):
                 raise errors.EngineError("the {} data type may not be used for mapping keys".format(key_type.name))
-            mapping[key] = value
+            try:
+                mapping[key] = value
+            except (OSError, OverflowError, ValueError):
+                mapping[_to_hashable(key)] = value
         # defer value evaluation to avoid evaluating values of duplicate keys
         for key, value in mapping.items():
             mapping[key] = value.evaluate(thing)
@@ -179,6 +182,14 @@ class SetExpression(_CollectionMixin, LiteralExpressionBase):  # type: ignore[ov
         # survives when evaluation constructs the Python set.
         built = tuple(member.build() for member in value)
         return cls(context, built)
+
+    def evaluate(self, thing: Any) -> Any:
+        values = [member.evaluate(thing) for member in self.value]
+        try:
+            return set(values)
+        except (OSError, OverflowError, ValueError):
+            # some timezones can't calculate the offset of every DATETIME value, which its hash needs
+            return {_to_hashable(member) for member in values}
 
 class StringExpression(LiteralExpressionBase):
     """Literal string expressions representing an array of characters."""

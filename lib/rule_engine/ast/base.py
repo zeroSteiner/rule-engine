@@ -93,6 +93,18 @@ def _apply_timezone(value: Any, timezone: datetime.tzinfo) -> Any:
         return {_apply_timezone_set_member(member, timezone) for member in value}
     return tuple(_apply_timezone_member(member, timezone) for member in value)
 
+def _to_hashable(value: Any) -> Any:
+    # remove the timezone of the DATETIME values that can't be hashed because their UTC offset can't be calculated
+    try:
+        hash(value)
+    except (OSError, OverflowError, ValueError):
+        if isinstance(value, tuple):
+            return tuple(_to_hashable(member) for member in value)
+        if isinstance(value, datetime.datetime):
+            return value.replace(tzinfo=None)
+        raise
+    return value
+
 def _apply_timezone_member(value: Any, timezone: datetime.tzinfo) -> Any:
     # hashing a DATETIME and comparing it to one with a different timezone need its UTC offset, which some timezones can't
     # calculate for every value (e.g. datetime.min), so keep the member without a timezone in that case

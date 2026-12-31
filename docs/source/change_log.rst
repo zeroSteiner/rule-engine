@@ -30,6 +30,8 @@ Version 5.3.0
 * ``TIMEDELTA`` literals that are too large, such as ``t"P1000000000D"``, now raise an
   :py:exc:`~rule_engine.errors.ArithmeticError`, so :py:meth:`~rule_engine.engine.Rule.is_valid` returns ``False`` for
   them. Previously, Python's :py:exc:`OverflowError` was raised.
+* The messages of :py:exc:`~rule_engine.errors.ArithmeticError` no longer start with ``arithmetic error:``, e.g. a
+  division by zero is now reported as ``division by zero``.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

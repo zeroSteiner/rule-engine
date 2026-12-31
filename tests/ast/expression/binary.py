@@ -136,7 +136,7 @@ class ArithmeticExpressionTests(BinaryExpressionTestsBase):
 
     def test_ast_expression_left_operator_right_arithmetic_errors(self):
         for operation in ('fdiv', 'tdiv'):
-            with self.assertRaises(errors.ArithmeticError):
+            with self.assertRaisesRegex(errors.ArithmeticError, r'^division by zero$'):
                 self.assertExpressionTests(operation, ast.FloatExpression(context, 2.0), ast.FloatExpression(context, 0.0))
 
     def test_ast_expression_left_operator_right_arithmetic_undefined_results(self):
@@ -159,7 +159,10 @@ class ArithmeticExpressionTests(BinaryExpressionTestsBase):
                     engine.Rule(text).evaluate({'left': left, 'right': right})
                 # the message names the operator
                 symbol = '-' if text == '-left' else text.split()[1]
-                self.assertIn("'{}'".format(symbol), caught.exception.message)
+                self.assertEqual(
+                    caught.exception.message,
+                    "the result of '{}' is undefined or out of range".format(symbol)
+                )
         # operations on literals are evaluated while the rule is parsed
         for text in ('inf - inf', 'd"9999-12-31" + t"P1D"', 'nan < 1'):
             with self.subTest(text=text), self.assertRaises(errors.ArithmeticError):
@@ -429,7 +432,7 @@ class BitwiseShiftExpressionTests(BitwiseExpressionTests):
         self.assertEqual(self._shift('bwlsh', 1, 14284, 4300), decimal.Decimal(1 << 14284))
         self.assertEqual(self._shift('bwlsh', 2, 14283, 4300), decimal.Decimal(1 << 14284))
         for left, right in ((1, 14285), (3, 14283)):
-            with self.assertRaisesRegex(errors.ArithmeticError, r'\(4300 digits\)'):
+            with self.assertRaisesRegex(errors.ArithmeticError, r'^integer exceeds the limit \(4300 digits\)$'):
                 self._shift('bwlsh', left, right, 4300)
         self.assertEqual(self._shift('bwlsh', 1, 66, 20), decimal.Decimal(1 << 66))
         with self.assertRaises(errors.ArithmeticError):

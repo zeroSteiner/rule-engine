@@ -52,11 +52,14 @@ def _set_member_key(value: Any) -> Any:
         return (_BOOLEAN, value)
     if isinstance(value, tuple):
         return tuple(_set_member_key(member) for member in value)
-    if isinstance(value, frozenset):
+    if isinstance(value, (frozenset, set)):
         return frozenset(_set_member_key(member) for member in value)
     return value
 
 def _values_equal(left_value: Any, right_value: Any) -> bool:
+    # a set and a frozenset are both SET values, so they are compared by their members
+    if isinstance(left_value, (frozenset, set)) and isinstance(right_value, (frozenset, set)):
+        return _set_member_key(left_value) == _set_member_key(right_value)
     # values of different types are never equal, this is applied to the members of compound values as well so that
     # [true] == [1] is the same as true == 1
     if type(left_value) is not type(right_value):
@@ -72,8 +75,6 @@ def _values_equal(left_value: Any, right_value: Any) -> bool:
                 _values_equal(left_key, right_key) and _values_equal(left, right)
                 for (left_key, left), (right_key, right) in zip(left_value.items(), right_value.items())
         )
-    if isinstance(left_value, (frozenset, set)):
-        return _set_member_key(frozenset(left_value)) == _set_member_key(frozenset(right_value))
     return bool(operator.eq(left_value, right_value))
 
 class LogicExpression(BinaryExpressionBase):

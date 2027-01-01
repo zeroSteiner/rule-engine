@@ -172,6 +172,26 @@ class ContainsExpressionTests(unittest.TestCase):
                 self.assertTrue(engine.Rule(text).evaluate(thing))
                 self.assertFalse(engine.Rule(text.replace(' in ', ' not in ', 1)).evaluate(thing))
 
+    def test_ast_expression_contains_set_types(self):
+        # a set and a frozenset with the same members are both SET values and are equal
+        for thing in (
+            {'m': {True}, 'c': {frozenset({True})}},
+            {'m': {1}, 'c': [frozenset({1})]},
+            {'m': frozenset({1}), 'c': [{1}]},
+            {'m': {(1, 2)}, 'c': [frozenset({(1, 2)})]}
+        ):
+            with self.subTest(thing=thing):
+                self.assertTrue(engine.Rule('m in c').evaluate(thing))
+                self.assertFalse(engine.Rule('m not in c').evaluate(thing))
+                self.assertTrue(engine.Rule('m == c[0]').evaluate(dict(thing, c=list(thing['c']))))
+        for thing in (
+            {'m': {True}, 'c': {frozenset({1})}},
+            {'m': {1}, 'c': [frozenset({True})]}
+        ):
+            with self.subTest(thing=thing):
+                self.assertFalse(engine.Rule('m in c').evaluate(thing))
+                self.assertTrue(engine.Rule('m not in c').evaluate(thing))
+
     def test_ast_expression_contains_error(self):
         container = ast.StringExpression(context, 'Rule Engine')
         member = ast.FloatExpression(context, 1.0)

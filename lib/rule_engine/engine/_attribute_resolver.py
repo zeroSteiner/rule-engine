@@ -58,6 +58,16 @@ def _float_op(value: decimal.Decimal, op: Callable[[decimal.Decimal], Any], int_
         _assert_int_digits(value.adjusted() + 1, int_max_digits)
     return op(value)
 
+def _to_hashable(value: Any) -> Any:
+    # remove the timezone of the DATETIME values that can't be hashed because their UTC offset can't be calculated
+    try:
+        hash(value)
+    except (OSError, OverflowError, ValueError):
+        if isinstance(value, tuple):
+            return tuple(_to_hashable(member) for member in value)
+        return value.replace(tzinfo=None)
+    return value
+
 def _value_to_ary_result_type(object_type: _DataTypeDef) -> _DataTypeDef:
     if object_type == types.DataType.BYTES:
         return types.DataType.ARRAY(types.DataType.FLOAT)
@@ -238,7 +248,11 @@ class _AttributeResolver(object):
 
     @attribute('zone_name', types.DataType.DATETIME, result_type=types.DataType.STRING)
     def datetime_zone_name(self, value: datetime.datetime) -> str | None:
-        return value.tzname()
+        name = value.tzname()
+        if name is None and (offset := value.utcoffset()) is not None:
+            # the timezone only has an offset, e.g. d"2020-01-01T00:00+02:00", so use the name from datetime.timezone
+            name = datetime.timezone(offset).tzname(None)
+        return name
 
     @attribute('ceiling', types.DataType.FLOAT, result_type=types.DataType.FLOAT, needs_context=True)
     def float_ceiling(self, value: decimal.Decimal, *, context: 'Context') -> decimal.Decimal | int:
@@ -392,4 +406,8 @@ class _AttributeResolver(object):
 
     @attribute('to_set', types.DataType.ARRAY, types.DataType.BYTES, types.DataType.SET, types.DataType.STRING, type_resolver=_value_to_set_result_type)
     def value_to_set(self, value: Iterable[Any]) -> set[Any]:
-        return set(value)
+        try:
+            return set(value)
+        except (OSError, OverflowError, ValueError):
+            # some timezones can't calculate the offset of every DATETIME value, which its hash needs
+            return {_to_hashable(member) for member in value}

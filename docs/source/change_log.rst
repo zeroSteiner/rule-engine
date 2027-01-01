@@ -17,31 +17,6 @@ Version 5.3.0
 * The ``to_int`` and ``to_flt`` attributes of ``STRING`` values now accept negative numbers, e.g. ``"-10".to_int`` is
   ``-10``. Previously, ``to_flt`` returned ``nan`` and ``to_int`` raised an
   :py:exc:`~rule_engine.errors.EvaluationError`.
-* Fixed :py:meth:`~rule_engine.types.DataType.OBJECT.from_sqlalchemy` raising a :py:exc:`ValueError` for models with a
-  ``JSON`` column when SQLAlchemy 2.1 is used.
-* Additions, subtractions, negations and ordered comparisons without a result, such as ``inf - inf``, ``nan < 1`` and
-  dates or times that are out of range, now raise an :py:exc:`~rule_engine.errors.ArithmeticError`, like the other
-  arithmetic operators. Ordered comparisons of values without an order, such as ``MAPPING`` values, now raise an
-  :py:exc:`~rule_engine.errors.EvaluationError` when the types of the symbols are not known beforehand. Previously,
-  Python's own exceptions were raised.
-* The ``to_int`` and ``to_flt`` attributes of ``STRING`` values now keep the exact value of strings with a fraction or
-  exponent, as ``FLOAT`` literals do. Previously, they were rounded to the precision of a binary float, so
-  ``"9007199254740993.0".to_int`` was ``9007199254740992`` and ``"1e400".to_flt`` was ``inf``.
-* ``TIMEDELTA`` literals that are too large, such as ``t"P1000000000D"``, now raise an
-  :py:exc:`~rule_engine.errors.ArithmeticError`, so :py:meth:`~rule_engine.engine.Rule.is_valid` returns ``False`` for
-  them. Previously, Python's :py:exc:`OverflowError` was raised.
-* The ``==``, ``!=``, ``in`` and ``not in`` operators now compare the members of ``ARRAY`` and ``SET`` values, and the
-  keys and values of ``MAPPING`` values, by type as well as by value at any nesting depth. ``[true] == [1]``,
-  ``{true} == {1}``, ``{"a": true} == {"a": 1}``, ``true in [1]``, ``true in {1}`` and ``[true] in [[1]]`` are all
-  ``false`` like ``true == 1``. Previously, a ``BOOLEAN`` member was equal to the ``FLOAT`` values ``1`` and ``0``.
-
-  * ``ARRAY`` members and ``MAPPING`` values which are instances of a subclass of :py:class:`str` or
-    :py:class:`~datetime.datetime` are no longer equal to the same value of the base type, as was already the case when
-    they were compared directly.
-  * An ``ARRAY`` member or ``MAPPING`` value which is ``nan`` is no longer equal to itself when both sides hold the same
-    Python object.
-  * ``SET`` members are only checked to keep ``BOOLEAN`` values apart from ``FLOAT`` values, the two notes above do not
-    apply to them.
 
 Version 5.2.0
 ^^^^^^^^^^^^^

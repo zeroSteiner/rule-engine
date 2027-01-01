@@ -114,9 +114,16 @@ class Rule(object):
         :return: The value the rule evaluates to. Unlike the :py:meth:`.matches` method, this is not necessarily a
                 boolean.
         """
-        self.context._tls.reset()
-        with decimal.localcontext(self.context.decimal_context):
-            return self.statement.evaluate(thing)
+        tls = self.context._tls
+        tls.reset()
+        # a function can evaluate another rule with the same context, so restore the values of the outer evaluation
+        outer_loaded_values = tls.loaded_values
+        tls.loaded_values = {}
+        try:
+            with decimal.localcontext(self.context.decimal_context):
+                return self.statement.evaluate(thing)
+        finally:
+            tls.loaded_values = outer_loaded_values
 
     def matches(self, thing: Any) -> bool:
         """

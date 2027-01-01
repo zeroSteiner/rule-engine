@@ -37,11 +37,14 @@ import dataclasses
 import datetime
 import decimal
 import io
+import os
 import pickle
 import re
 import sys
+import time
 import unittest
-from types import GeneratorType
+import unittest.mock
+from types import GeneratorType, MappingProxyType
 import warnings
 
 import rule_engine.ast as ast
@@ -959,6 +962,158 @@ class EngineDatetimeRuleTests(unittest.TestCase):
     def test_subtract_timedelta_from_datetime(self):
         rule = engine.Rule("d'2022-06-12' - t'P1D' == d'2022-06-11'")
         self.assertTrue(rule.evaluate({}))
+
+    def test_compound_members_default_timezone(self):
+        date = datetime.date(2022, 6, 11)
+        timestamp = datetime.datetime(2022, 6, 11)
+        for default_timezone in ('local', 'utc', dateutil.tz.tzoffset(None, 3600)):
+            context = engine.Context(default_timezone=default_timezone)
+            for value in (date, timestamp):
+                for container in ([value], (value,), {value}, {value: 1}):
+                    with self.subTest(default_timezone=default_timezone, container=container):
+                        thing = {'value': value, 'container': container}
+                        self.assertTrue(engine.Rule('value in container', context=context).matches(thing))
+                        self.assertTrue(engine.Rule('d"2022-06-11" in container', context=context).matches(thing))
+                        self.assertFalse(engine.Rule('d"2022-06-12" in container', context=context).matches(thing))
+                for rule, container in (
+                        ('container == [d"2022-06-11"]', [value]),
+                        ('container >= [d"2022-06-11"]', [value]),
+                        ('container == {d"2022-06-11"}', {value}),
+                        ('container == {"a": [d"2022-06-11"]}', {'a': [value]}),
+                        ('container[d"2022-06-11"] == 1', {value: 1}),
+                ):
+                    with self.subTest(default_timezone=default_timezone, rule=rule, container=container):
+                        self.assertTrue(engine.Rule(rule, context=context).matches({'container': container}))
+
+    def test_compound_members_keep_timezone(self):
+        value = datetime.datetime(2022, 6, 11, tzinfo=dateutil.tz.tzoffset(None, 3600))
+        context = engine.Context(default_timezone='utc')
+        for container in ([value], {value}, {value: 1}):
+            with self.subTest(container=container):
+                self.assertTrue(engine.Rule('d"2022-06-11T00:00:00+01:00" in container', context=context).matches({'container': container}))
+                self.assertFalse(engine.Rule('d"2022-06-11" in container', context=context).matches({'container': container}))
+
+    def test_compound_members_hashable_subclasses(self):
+        # members which would not be hashable after their conversion are kept as they are
+        class HashableDict(dict):
+            def __hash__(self):
+                return hash(frozenset(self.items()))
+
+        class HashableSet(set):
+            def __hash__(self):
+                return hash(frozenset(self))
+
+        date = datetime.date(2022, 6, 11)
+        for member in (HashableDict(a=1), HashableSet([1]), (1, HashableDict(a=1))):
+            with self.subTest(member=member):
+                thing = {'value': 1, 'set': {1, member, date}}
+                self.assertTrue(engine.Rule('value in set').matches(thing))
+                self.assertTrue(engine.Rule('d"2022-06-11" in set').matches(thing))
+                self.assertIn(member, engine.Rule('set').evaluate(thing))
+
+        thing = {'value': 1, 'mapping': {1: 1, (1, HashableSet([1])): 2}}
+        self.assertTrue(engine.Rule('value in mapping').matches(thing))
+
+    def test_compound_members_loaded_once(self):
+        class Timezone(datetime.tzinfo):
+            offsets = 0
+            def utcoffset(self, _):
+                self.offsets += 1
+                return datetime.timedelta(0)
+            def dst(self, _):
+                return None
+        dates = {datetime.datetime(2022, 6, day) for day in range(1, 11)}
+        thing = {'dates': dates, 'days': list(range(20)), 'other': {'dates': dates}}
+        # the timezone is only used by the hashes, so its calls show how often the members are loaded
+        timezone = Timezone()
+        context = engine.Context(default_timezone=timezone)
+        engine.Rule('dates.length', context=context).evaluate(thing)
+        once = timezone.offsets
+        self.assertGreater(once, 0)
+        for rule in ('dates.length + dates.length', '[dates.length for day in days]', 'other["dates"].length + other["dates"].length'):
+            with self.subTest(rule=rule):
+                timezone.offsets = 0
+                engine.Rule(rule, context=context).evaluate(thing)
+                self.assertEqual(timezone.offsets, once)
+
+    def test_compound_members_changed_between_evaluations(self):
+        date = datetime.date(2022, 6, 11)
+        rule = engine.Rule('date in dates')
+        thing = {'date': date, 'dates': []}
+        self.assertFalse(rule.matches(thing))
+        thing['dates'].append(date)
+        self.assertTrue(rule.matches(thing))
+        self.assertIsNone(rule.context._tls.loaded_values)
+
+    def test_compound_members_changed_by_function(self):
+        state = {'dates': []}
+        def next_state():
+            state['dates'].append(datetime.date(2022, 6, 11 + len(state['dates'])))
+            return state
+        things = {
+                'next_dates().length': lambda: next_state()['dates'],
+                'next_dates()["dates"].length': lambda: MappingProxyType(next_state()),
+        }
+        for expression, next_dates in things.items():
+            with self.subTest(expression=expression):
+                state['dates'] = []
+                rule = engine.Rule('[' + expression + ' for _ in values]')
+                self.assertEqual(rule.evaluate({'next_dates': next_dates, 'values': [1, 2, 3]}), (1, 2, 3))
+
+    def test_compound_members_changed_argument(self):
+        thing = {'take': lambda mapping, key: mapping.pop(key), 'mapping': {'a': 1}}
+        self.assertTrue(engine.Rule('take(mapping, "a") == mapping["a"]').matches(thing))
+
+    def test_compound_members_nested_evaluation(self):
+        dates = [datetime.date(2022, 6, 11)]
+        context = engine.Context()
+        inner = engine.Rule('dates.length', context=context)
+        def add_and_count():
+            dates.append(datetime.date(2022, 6, 12))
+            return inner.evaluate({'dates': dates})
+        thing = {'dates': dates, 'add_and_count': add_and_count}
+        # each evaluation loads its own values
+        self.assertEqual(engine.Rule('[dates.length, add_and_count(), dates.length]', context=context).evaluate(thing), (1, 2, 1))
+
+    @unittest.skipUnless(hasattr(time, 'tzset'), 'requires time.tzset')
+    def test_compound_members_without_utc_offset(self):
+        # dateutil's local timezone can't calculate the offset of datetime.min west of UTC when there is daylight saving
+        self.addCleanup(time.tzset)
+        with unittest.mock.patch.dict(os.environ, {'TZ': 'America/New_York'}):
+            time.tzset()
+            value = datetime.datetime.min
+            date = datetime.datetime(2022, 6, 11)
+            context = engine.Context()
+            for container in ({value, date}, {value: 1, date: 2}, {(value,), date}):
+                with self.subTest(container=container):
+                    thing = {'container': container, 'date': date}
+                    self.assertTrue(engine.Rule('container.length == 2', context=context).matches(thing))
+                    self.assertTrue(engine.Rule('date in container', context=context).matches(thing))
+            for container in ([value, date], [(value,), date]):
+                with self.subTest(container=container):
+                    thing = {'container': container, 'date': date}
+                    self.assertTrue(engine.Rule('date in container.to_set', context=context).matches(thing))
+            # comparing values with different timezones needs their offsets too
+            utc = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+            for rule, thing, result in (
+                    ('d in c', {'d': utc, 'c': [value, utc]}, True),
+                    ('d in c', {'d': utc, 'c': [value]}, False),
+                    ('d in c', {'d': utc, 'c': [datetime.date.min, utc]}, True),
+                    ('a == b', {'a': [value], 'b': [utc]}, False),
+                    ('a != b', {'a': [value], 'b': [utc]}, True),
+                    ('a == b', {'a': {'key': value}, 'b': {'key': utc}}, False),
+                    ('a == b', {'a': [[value]], 'b': [[utc]]}, False),
+                    ('a == b', {'a': [value, date], 'b': [value, date]}, True),
+            ):
+                with self.subTest(rule=rule, thing=thing):
+                    self.assertIs(engine.Rule(rule, context=context).evaluate(thing), result)
+
+    def test_datetime_out_of_range(self):
+        for text in ('d"9999-12-31T24:00"', 'd"9999-W53-7"'):
+            with self.subTest(text=text):
+                self.assertFalse(engine.Rule.is_valid(text))
+                with self.assertRaises(errors.ArithmeticError):
+                    engine.Rule(text)
 
     def test_timedelta_out_of_range(self):
         for text in ('t"P1000000000D"', 't"P999999999DT24H"', 't"PT' + '9' * 400 + 'S"'):

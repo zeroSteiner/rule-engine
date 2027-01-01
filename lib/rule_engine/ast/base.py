@@ -30,6 +30,7 @@
 #  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 
+import collections
 import datetime
 from typing import TYPE_CHECKING, Any, Iterable
 
@@ -70,6 +71,47 @@ def _assert_is_numeric(*values: Any) -> None:
 def _assert_is_string(*values: Any) -> None:
     if not all(isinstance(value, str) for value in values):
         raise errors.EvaluationError('data type mismatch (not a string value)')
+
+# the native types that coerce_value converts to a compound value
+_COMPOUND_TYPES = (dict, list, range, set, tuple)
+
+def _apply_timezone(value: Any, timezone: datetime.tzinfo) -> Any:
+    """
+    Set *timezone* on each DATETIME value that does not have one. This includes the members of compound values because
+    they are compared without being loaded individually, e.g. by the ``in`` and ``==`` operators.
+    """
+    if not isinstance(value, (datetime.date, dict, set, tuple)):
+        return value
+    if isinstance(value, datetime.datetime):
+        return value.replace(tzinfo=timezone) if value.tzinfo is None else value
+    if isinstance(value, datetime.date):
+        # coerce_value doesn't convert the members of a SET, so they can still be dates
+        return datetime.datetime(value.year, value.month, value.day, tzinfo=timezone)
+    if isinstance(value, dict):
+        return collections.OrderedDict((_apply_timezone_set_member(k, timezone), _apply_timezone_member(v, timezone)) for k, v in value.items())
+    if isinstance(value, set):
+        return {_apply_timezone_set_member(member, timezone) for member in value}
+    return tuple(_apply_timezone_member(member, timezone) for member in value)
+
+def _apply_timezone_member(value: Any, timezone: datetime.tzinfo) -> Any:
+    # hashing a DATETIME and comparing it to one with a different timezone need its UTC offset, which some timezones can't
+    # calculate for every value (e.g. datetime.min), so keep the member without a timezone in that case
+    new_value = _apply_timezone(value, timezone)
+    if new_value is not value and isinstance(value, datetime.date):
+        try:
+            hash(new_value)
+        except (OSError, OverflowError, ValueError):
+            return value
+    return new_value
+
+def _apply_timezone_set_member(value: Any, timezone: datetime.tzinfo) -> Any:
+    new_value = _apply_timezone_member(value, timezone)
+    if new_value is not value:
+        try:
+            hash(new_value)
+        except TypeError:
+            return value  # e.g. a hashable subclass of dict, which would be converted to an unhashable type
+    return new_value
 
 def _is_reduced(*values: Any) -> bool:
     """
@@ -256,12 +298,20 @@ class ExpressionBase(ASTNodeBase):
     def __repr__(self) -> str:
         return "<{0} >".format(self.__class__.__name__)
 
-    def _new_value(self, *args: Any, **kwargs: Any) -> Any:
-        # perform a context aware load of value
-        value = coerce_value(*args, int_max_digits=self.context.int_max_digits, **kwargs)
-        if isinstance(value, datetime.datetime) and value.tzinfo is None:
-            value = value.replace(tzinfo=self.context.default_timezone)
-        return value
+    def _new_value(self, value: Any, *, verify_type: bool = True, reuse: bool = True) -> Any:
+        # perform a context aware load of value, when *reuse* is True then a compound value is only converted once for each
+        # evaluation of a rule
+        loaded_values = self.context._tls.loaded_values if reuse and isinstance(value, _COMPOUND_TYPES) else None
+        if loaded_values is not None and id(value) in loaded_values:
+            return loaded_values[id(value)][1]
+        new_value = coerce_value(value, verify_type=verify_type, int_max_digits=self.context.int_max_digits)
+        new_value = _apply_timezone(new_value, self.context.default_timezone)
+        if loaded_values is not None:
+            # keep a reference to the original value too, so its id can't be used by another one
+            loaded_values[id(value)] = (value, new_value)
+            # the converted value is loaded again when it's assigned to a variable, e.g. by a comprehension
+            loaded_values[id(new_value)] = (new_value, new_value)
+        return new_value
 
 class LiteralExpressionBase(ExpressionBase):
     """A base class for representing literal values from the grammar text."""

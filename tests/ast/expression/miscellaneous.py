@@ -128,6 +128,70 @@ class ContainsExpressionTests(unittest.TestCase):
         member = ast.StringExpression(context, 'x')
         self.assertFalse(ast.ContainsExpression(context, container, member).evaluate(None))
 
+    def test_ast_expression_contains_member_types(self):
+        # the in operator agrees with ==, a BOOLEAN value is not equal to 1 or 0
+        thing = {'ints': {0, 1}, 'bools': {True}, 'tuples': {(1, 2), (True,)}}
+        for text in (
+            'true in [1]',
+            'false in [0]',
+            '1 in [true]',
+            'true in {1}',
+            '0 in {false}',
+            'true in {1: "a"}',
+            '[true] in [[1]]',
+            '[true] in {[1]}',
+            '[[1], true] in [[[1], 1]]',
+            '{true} in [{1}]',
+            '{"a": true} in [{"a": 1}]',
+            'null in [0]',
+            'true in ints',
+            'false in ints',
+            '1 in bools',
+            '[1] in tuples',
+            '[true, 2] in tuples'
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(engine.Rule(text).evaluate(thing))
+                self.assertTrue(engine.Rule(text.replace(' in ', ' not in ', 1)).evaluate(thing))
+        for text in (
+            'true in [1, true]',
+            '1 in [true, 1]',
+            'true in {true}',
+            'true in {true: "a"}',
+            '[true] in [[true]]',
+            '[1] in {[1]}',
+            '{1} in [{1}]',
+            '{"a": true} in [{"a": true}]',
+            '1 in ints',
+            '0 in ints',
+            'true in bools',
+            '[1, 2] in tuples',
+            '[true] in tuples'
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(engine.Rule(text).evaluate(thing))
+                self.assertFalse(engine.Rule(text.replace(' in ', ' not in ', 1)).evaluate(thing))
+
+    def test_ast_expression_contains_set_types(self):
+        # a set and a frozenset with the same members are both SET values and are equal
+        for thing in (
+            {'m': {True}, 'c': {frozenset({True})}},
+            {'m': {1}, 'c': [frozenset({1})]},
+            {'m': frozenset({1}), 'c': [{1}]},
+            {'m': {(1, 2)}, 'c': [frozenset({(1, 2)})]}
+        ):
+            with self.subTest(thing=thing):
+                self.assertTrue(engine.Rule('m in c').evaluate(thing))
+                self.assertFalse(engine.Rule('m not in c').evaluate(thing))
+                self.assertTrue(engine.Rule('m == c[0]').evaluate(dict(thing, c=list(thing['c']))))
+        for thing in (
+            {'m': {True}, 'c': {frozenset({1})}},
+            {'m': {1}, 'c': [frozenset({True})]}
+        ):
+            with self.subTest(thing=thing):
+                self.assertFalse(engine.Rule('m in c').evaluate(thing))
+                self.assertTrue(engine.Rule('m not in c').evaluate(thing))
+
     def test_ast_expression_contains_error(self):
         container = ast.StringExpression(context, 'Rule Engine')
         member = ast.FloatExpression(context, 1.0)

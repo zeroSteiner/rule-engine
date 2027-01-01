@@ -43,6 +43,40 @@ from ..base import _assert_not_nullable, _undefined_result_error
 from ..literal import StringExpression
 from .base import BinaryExpressionBase
 
+_BOOLEAN = object()
+
+def _set_member_key(value: Any) -> Any:
+    # the members of sets from Python are not converted, so an int has to stay equal to the same FLOAT value and only
+    # the BOOLEAN members are marked to keep them apart from 1 and 0 which hash the same
+    if isinstance(value, bool):
+        return (_BOOLEAN, value)
+    if isinstance(value, tuple):
+        return tuple(_set_member_key(member) for member in value)
+    if isinstance(value, (frozenset, set)):
+        return frozenset(_set_member_key(member) for member in value)
+    return value
+
+def _values_equal(left_value: Any, right_value: Any) -> bool:
+    # a set and a frozenset are both SET values, so they are compared by their members
+    if isinstance(left_value, (frozenset, set)) and isinstance(right_value, (frozenset, set)):
+        return _set_member_key(left_value) == _set_member_key(right_value)
+    # values of different types are never equal, this is applied to the members of compound values as well so that
+    # [true] == [1] is the same as true == 1
+    if type(left_value) is not type(right_value):
+        return False
+    if isinstance(left_value, tuple):
+        if len(left_value) != len(right_value):
+            return False
+        return all(_values_equal(left, right) for left, right in zip(left_value, right_value))
+    if isinstance(left_value, dict):
+        if len(left_value) != len(right_value):
+            return False
+        return all(
+                _values_equal(left_key, right_key) and _values_equal(left, right)
+                for (left_key, left), (right_key, right) in zip(left_value.items(), right_value.items())
+        )
+    return bool(operator.eq(left_value, right_value))
+
 class LogicExpression(BinaryExpressionBase):
     """A class for representing logical expressions from the grammar text such as "and" and "or"."""
     def _op_and(self, thing: Any) -> bool:
@@ -56,16 +90,12 @@ class ComparisonExpression(BinaryExpressionBase):
     def _op_eq(self, thing: Any) -> bool:
         left_value = self.left.evaluate(thing)
         right_value = self.right.evaluate(thing)
-        if type(left_value) is not type(right_value):
-            return False
-        return operator.eq(left_value, right_value)
+        return _values_equal(left_value, right_value)
 
     def _op_ne(self, thing: Any) -> bool:
         left_value = self.left.evaluate(thing)
         right_value = self.right.evaluate(thing)
-        if type(left_value) is not type(right_value):
-            return True
-        return operator.ne(left_value, right_value)
+        return not _values_equal(left_value, right_value)
 
 class ArithmeticComparisonExpression(ComparisonExpression):
     """

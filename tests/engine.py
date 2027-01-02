@@ -1127,7 +1127,7 @@ class EngineDatetimeRuleTests(unittest.TestCase):
         context = engine.Context(default_timezone=_FailingMinTZ())
         value = datetime.datetime.min
         utc = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
-        thing = {'d': value, 'u': utc}
+        thing = {'d': value, 'u': utc, 'a': [value], 'm': {'k': value}, 'n': [[value]]}
 
         for text in ('d"0001-01-01".zone_name', 'd"0001-01-01".to_epoch'):
             with self.subTest(text=text):
@@ -1149,6 +1149,15 @@ class EngineDatetimeRuleTests(unittest.TestCase):
                 ('d != u', True),
                 ('d == d', True),
                 ('d != d', False),
+                ('a[0] == d', True),
+                ('d in a', True),
+                ('a == [d]', True),
+                ('m == {"k": d}', True),
+                ('[d] in n', True),
+                ('u in a', False),
+                ('a == [u]', False),
+                ('m == {"k": u}', False),
+                ('[u] in n', False),
                 ('[d] == [u]', False),
                 ('[d] != [u]', True),
                 ('{"k": d} == {"k": u}', False),

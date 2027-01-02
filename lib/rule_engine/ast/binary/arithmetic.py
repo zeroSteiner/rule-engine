@@ -242,7 +242,10 @@ class BitwiseExpression(BinaryExpressionBase):
 class BitwiseShiftExpression(BitwiseExpression):
     compatible_types: tuple[_DataTypeDef, ...] = (DataType.FLOAT,)
     result_type: _DataTypeDef = DataType.FLOAT
-    def _op_bitwise_shift(self, *args: Any, **kwargs: Any) -> Any:
-        return self._op_bitwise(*args, **kwargs)
+    def _op_bitwise_shift(self, op: Callable[[Any, Any], Any], thing: Any) -> Any:
+        left = self.left.evaluate(thing)
+        if DataType.from_value(left) == DataType.FLOAT:
+            return self._op_bitwise_float(op, thing, left)
+        raise errors.EvaluationError('data type mismatch')
     _op_bwlsh = functools.partialmethod(_op_bitwise_shift, operator.lshift)
     _op_bwrsh = functools.partialmethod(_op_bitwise_shift, operator.rshift)

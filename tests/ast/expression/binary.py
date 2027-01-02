@@ -470,6 +470,23 @@ class BitwiseShiftExpressionTests(BitwiseExpressionTests):
                 with self.assertRaises(errors.EvaluationError):
                     self.assertExpressionTests(operation, left, right)
 
+    def test_ast_expression_shift_set_symbol_type_errors(self):
+        # untyped symbols bypass parse-time compatible_types checks and must still reject SET values at evaluation time
+        for operation, operator_ in (('bwlsh', '<<'), ('bwrsh', '>>')):
+            expression = self.ExpressionClass(
+                    context,
+                    operation,
+                    ast.SymbolExpression(context, 'left'),
+                    ast.SymbolExpression(context, 'right')
+            )
+            rule = engine.Rule('left {} right'.format(operator_))
+            for left, right in (({1}, {2}), (set(), set()), ({1}, 2), (1, {2})):
+                with self.subTest(operation=operation, left=left, right=right):
+                    with self.assertRaises(errors.EvaluationError):
+                        expression.evaluate({'left': left, 'right': right})
+                    with self.assertRaises(errors.EvaluationError):
+                        rule.evaluate({'left': left, 'right': right})
+
 class LogicExpressionTests(BinaryExpressionTestsBase):
     ExpressionClass = ast.LogicExpression
     def test_ast_expression_left_operator_right_logical(self):

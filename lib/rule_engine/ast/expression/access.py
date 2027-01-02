@@ -31,6 +31,7 @@
 #
 
 import collections.abc
+import datetime
 import operator
 from typing import TYPE_CHECKING, Any
 
@@ -47,6 +48,7 @@ from ..base import (
         _assert_not_nullable,
         _is_reduced,
         _resolve_type,
+        _to_hashable,
 )
 from ..literal import BooleanExpression, NullExpression
 from .resolution import FunctionCallExpression
@@ -93,7 +95,21 @@ class ContainsExpression(ExpressionBase):
         if container_value_type == DataType.BYTES or container_value_type == DataType.STRING:
             if DataType.from_value(member_value) != container_value_type:
                 raise errors.EvaluationError('data type mismatch')
-        return bool(member_value in container_value)
+        try:
+            return bool(member_value in container_value)
+        except (OSError, OverflowError, ValueError):
+            # some timezones can't calculate the offset of every DATETIME value when hashing or comparing
+            if isinstance(member_value, (datetime.datetime, dict, set, tuple)):
+                if isinstance(container_value, tuple):
+                    for item in container_value:
+                        try:
+                            if item == member_value:
+                                return True
+                        except (OSError, OverflowError, ValueError):
+                            continue
+                    return False
+                return bool(_to_hashable(member_value) in container_value)
+            raise
 
     def reduce(self) -> ExpressionBase:
         if not _is_reduced(self.container, self.member):
@@ -316,6 +332,8 @@ class GetItemExpression(ExpressionBase):
         if isinstance(resolved_obj, (bytes, str, tuple)):
             _assert_is_integer_number(resolved_item)
             resolved_item = int(resolved_item)
+        elif isinstance(resolved_item, (datetime.datetime, tuple)):
+            resolved_item = _to_hashable(resolved_item)
         try:
             value = operator.getitem(resolved_obj, resolved_item)
         except (IndexError, KeyError):

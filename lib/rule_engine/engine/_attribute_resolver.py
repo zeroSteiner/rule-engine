@@ -42,6 +42,7 @@ from typing import TYPE_CHECKING, Any, Callable, Iterable, Sequence, Sized
 from .. import errors
 from .. import parser
 from .. import types
+from ..ast.base import _to_hashable, _undefined_result_error
 from ..suggestions import suggest_symbol
 from ..types import _CollectionDataTypeDef, _DataTypeDef
 from ..types.coercion import _assert_int_digits
@@ -57,16 +58,6 @@ def _float_op(value: decimal.Decimal, op: Callable[[decimal.Decimal], Any], int_
         # Decimal to an integer takes time that grows quadratically with its size
         _assert_int_digits(value.adjusted() + 1, int_max_digits)
     return op(value)
-
-def _to_hashable(value: Any) -> Any:
-    # remove the timezone of the DATETIME values that can't be hashed because their UTC offset can't be calculated
-    try:
-        hash(value)
-    except (OSError, OverflowError, ValueError):
-        if isinstance(value, tuple):
-            return tuple(_to_hashable(member) for member in value)
-        return value.replace(tzinfo=None)
-    return value
 
 def _value_to_ary_result_type(object_type: _DataTypeDef) -> _DataTypeDef:
     if object_type == types.DataType.BYTES:
@@ -203,7 +194,10 @@ class _AttributeResolver(object):
 
     @attribute('to_epoch', types.DataType.DATETIME, result_type=types.DataType.FLOAT)
     def datetime_to_epoch(self, value: datetime.datetime) -> float:
-        return value.timestamp()
+        try:
+            return value.timestamp()
+        except (OSError, OverflowError, ValueError):
+            raise _undefined_result_error('to_epoch') from None
 
     @attribute('date', types.DataType.DATETIME, result_type=types.DataType.DATETIME)
     def datetime_date(self, value: datetime.datetime) -> datetime.datetime:
@@ -240,7 +234,7 @@ class _AttributeResolver(object):
     @attribute('weekday', types.DataType.DATETIME, result_type=types.DataType.STRING)
     def datetime_weekday(self, value: datetime.datetime) -> str:
         # use strftime %A so the value is localized
-        return value.strftime('%A')
+        return value.replace(tzinfo=None).strftime('%A')
 
     @attribute('year', types.DataType.DATETIME, result_type=types.DataType.FLOAT)
     def datetime_year(self, value: datetime.datetime) -> int:
@@ -248,10 +242,13 @@ class _AttributeResolver(object):
 
     @attribute('zone_name', types.DataType.DATETIME, result_type=types.DataType.STRING)
     def datetime_zone_name(self, value: datetime.datetime) -> str | None:
-        name = value.tzname()
-        if name is None and (offset := value.utcoffset()) is not None:
-            # the timezone only has an offset, e.g. d"2020-01-01T00:00+02:00", so use the name from datetime.timezone
-            name = datetime.timezone(offset).tzname(None)
+        try:
+            name = value.tzname()
+            if name is None and (offset := value.utcoffset()) is not None:
+                # the timezone only has an offset, e.g. d"2020-01-01T00:00+02:00", so use the name from datetime.timezone
+                name = datetime.timezone(offset).tzname(None)
+        except (OSError, OverflowError, ValueError):
+            raise _undefined_result_error('zone_name') from None
         return name
 
     @attribute('ceiling', types.DataType.FLOAT, result_type=types.DataType.FLOAT, needs_context=True)

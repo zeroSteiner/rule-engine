@@ -234,7 +234,7 @@ class _AttributeResolver(object):
     @attribute('weekday', types.DataType.DATETIME, result_type=types.DataType.STRING)
     def datetime_weekday(self, value: datetime.datetime) -> str:
         # use strftime %A so the value is localized
-        return value.strftime('%A')
+        return value.replace(tzinfo=None).strftime('%A')
 
     @attribute('year', types.DataType.DATETIME, result_type=types.DataType.FLOAT)
     def datetime_year(self, value: datetime.datetime) -> int:

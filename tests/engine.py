@@ -1154,22 +1154,39 @@ class EngineDatetimeRuleTests(unittest.TestCase):
                 ('{"k": d} == {"k": u}', False),
                 ('{"k": d} != {"k": u}', True),
                 ('d in {u}', False),
+                ('d in {d}', True),
+                ('u in {d}', False),
                 ('d in [u]', False),
                 ('d in {u: 1}', False),
+                ('d in {d: 1}', True),
                 ('u in [d, u]', True),
                 ('d in [u, d]', True),
                 ('[d] in [[u], [d]]', True),
+                ('[d] in {[d]}', True),
                 ('d"2020-01-01T00:00Z" in [d"0001-01-01", d"2020-01-01T00:00Z"]', True),
                 ('{d}.length == 1', True),
                 ('{d: 1}.length == 1', True),
-                ('{d: 1}&[d]', None),
+                ('{u: 1}&[d]', None),
         ):
             with self.subTest(text=text):
                 self.assertTrue(engine.Rule.is_valid(text, context=context))
                 self.assertIs(engine.Rule(text, context=context).evaluate(thing), expected)
 
+        for text, expected in (
+                ('{d: 1}[d]', 1),
+                ('{d: 1}&[d]', 1),
+                ('{[d]: 1}[[d]]', 1),
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(engine.Rule.is_valid(text, context=context))
+                self.assertEqual(engine.Rule(text, context=context).evaluate(thing), expected)
+
+        self.assertTrue(engine.Rule.is_valid('d"0001-01-01".weekday', context=context))
+        self.assertEqual(engine.Rule('d"0001-01-01".weekday', context=context).evaluate(None), value.strftime('%A'))
+        self.assertEqual(engine.Rule('d.weekday', context=context).evaluate(thing), value.strftime('%A'))
+
         with self.assertRaises(errors.LookupError):
-            engine.Rule('{d: 1}[d]', context=context).evaluate(thing)
+            engine.Rule('{u: 1}[d]', context=context).evaluate(thing)
 
         # valid dates in the same timezone continue to work normally
         self.assertEqual(engine.Rule('d"2020-01-01".zone_name', context=context).evaluate(None), 'EST')

@@ -48,6 +48,7 @@ from ..base import (
         _assert_not_nullable,
         _is_reduced,
         _resolve_type,
+        _to_hashable,
 )
 from ..literal import BooleanExpression, NullExpression
 from .resolution import FunctionCallExpression
@@ -106,7 +107,8 @@ class ContainsExpression(ExpressionBase):
                                 return True
                         except (OSError, OverflowError, ValueError):
                             continue
-                return False
+                    return False
+                return bool(_to_hashable(member_value) in container_value)
             raise
 
     def reduce(self) -> ExpressionBase:
@@ -330,18 +332,14 @@ class GetItemExpression(ExpressionBase):
         if isinstance(resolved_obj, (bytes, str, tuple)):
             _assert_is_integer_number(resolved_item)
             resolved_item = int(resolved_item)
+        elif isinstance(resolved_item, (datetime.datetime, tuple)):
+            resolved_item = _to_hashable(resolved_item)
         try:
             value = operator.getitem(resolved_obj, resolved_item)
         except (IndexError, KeyError):
             if self.safe:
                 return None
             raise errors.LookupError(resolved_obj, resolved_item)
-        except (OSError, OverflowError, ValueError):
-            if not isinstance(resolved_item, (datetime.datetime, tuple)):
-                raise
-            if self.safe:
-                return None
-            raise errors.LookupError(resolved_obj, resolved_item) from None
         return self._new_value(value, verify_type=False, reuse=not _is_function_result(self.container))
 
     def reduce(self) -> ExpressionBase:
